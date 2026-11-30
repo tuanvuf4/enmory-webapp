@@ -20,6 +20,8 @@ export const dbCollections = {
   dictations: 'dictations',
   toeicExams: 'toeic_exams',
   toeicAttempts: 'toeic_attempts',
+  readingTests: 'reading_tests',
+  readingAttempts: 'reading_attempts',
 }
 
 // Get Firebase services

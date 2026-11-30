@@ -2,6 +2,7 @@ import {
   BookOutlined,
   CrownOutlined,
   CustomerServiceOutlined,
+  FileTextOutlined,
   HomeOutlined,
   InfoCircleOutlined,
   LoginOutlined,
@@ -35,6 +36,11 @@ export const menus: MenuProps['items'] = [
     key: '4',
     icon: <CustomerServiceOutlined className='icon' />,
     label: 'listening',
+  },
+  {
+    key: '14',
+    icon: <FileTextOutlined className='icon' />,
+    label: 'reading',
   },
   {
     key: '13',
@@ -166,5 +172,9 @@ export const keyPaths = [
   {
     key: '13',
     path: '/test',
+  },
+  {
+    key: '14',
+    path: '/reading',
   },
 ]

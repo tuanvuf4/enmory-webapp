@@ -46,9 +46,9 @@ export const usePrompt = () => {
       type,
       duration: 5,
       content: <h4 style={{ color: token.colorText, margin: 0 }}>{content}</h4>,
-      onClick: () => {
-        messageRef.destroy()
-      },
+      // onClick: () => {
+      //   messageRef.destroy()
+      // },
       ...props,
     })
   }

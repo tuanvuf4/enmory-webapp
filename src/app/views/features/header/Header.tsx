@@ -10,6 +10,7 @@ import {
   PoweroffOutlined,
   SettingOutlined,
   UserOutlined,
+  SyncOutlined,
 } from '@ant-design/icons'
 import { useSelector, useDispatch } from '@/core/hooks'
 import { useAuthLogout } from '@/core/hooks/useAuthLogout'
@@ -26,6 +27,7 @@ import { exampleAction } from '@/store/reducers/example.reducer'
 import { useBlogModal } from '@/helpers/hooks/useBlogModal'
 import { Toolbar } from '../toolbar'
 import { CSSProperties } from 'react'
+import { useManualSync } from '@/services/localDb'
 
 interface IAppHeader {
   styles?: CSSProperties
@@ -45,6 +47,7 @@ export const AppHeader = ({ styles: customStyles }: IAppHeader) => {
   const { openItemModal } = useItemModal()
   const { openBlogModal } = useBlogModal()
   const { openMediaUploadModal } = useMediaUploadModal()
+  const { isSyncing, syncNow } = useManualSync()
 
   const handleMenuClick: MenuProps['onClick'] = async (e) => {
     switch (e.key) {
@@ -210,19 +213,39 @@ export const AppHeader = ({ styles: customStyles }: IAppHeader) => {
           </Col>
 
           {isAuth && (
-            <Col xs={12} md={16} className={appStyle.fromTablet}>
+            <Col xs={12} md={14} className={appStyle.fromTablet}>
               <MainMenu direction='horizontal' />
             </Col>
           )}
 
-          <Col xs={14} md={isAuth ? 4 : 18}>
+          <Col xs={14} md={isAuth ? 6 : 18}>
             {isAuth && (
-              <div
-                className='flex items-center justify-end h-full'
-                style={{
-                  gap: token.size,
-                }}
-              >
+              <div className='flex items-center justify-end h-full gap-2 md:gap-4'>
+                {/* sync button */}
+                <Button
+                  aria-label='Sync data'
+                  type='text'
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    textTransform: 'uppercase',
+                    fontWeight: 700,
+                  }}
+                  icon={
+                    <SyncOutlined
+                      spin={isSyncing}
+                      style={{
+                        fontSize: token.fontSizeHeading4,
+                        color: token.colorPrimary,
+                      }}
+                    />
+                  }
+                  loading={isSyncing}
+                  onClick={() => syncNow()}
+                >
+                  <span className='hidden sm:inline'>Sync</span>
+                </Button>
+
                 <Button
                   type='text'
                   aria-label='Toggle theme'
@@ -263,7 +286,7 @@ export const AppHeader = ({ styles: customStyles }: IAppHeader) => {
                     }
                     onClick={(e) => e.preventDefault()}
                   >
-                    Add
+                    <span className='hidden sm:inline'>Add</span>
                   </Button>
                 </Dropdown>
 

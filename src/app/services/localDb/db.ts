@@ -2,6 +2,7 @@ import Dexie, { Table } from 'dexie'
 import { IItem } from '@/models/item.model'
 import { IBlogItem } from '@/models/blog.model'
 import { IToeicAttempt, IToeicExam } from '@/models/toeic.model'
+import { IReadingAttempt, IReadingTest } from '@/services/gemini/geminiReading.service'
 
 export interface ISyncMeta {
   key: string
@@ -60,6 +61,8 @@ export class EnmoryDatabase extends Dexie {
   errorApiRequests!: Table<IErrorApiRequest, string>
   toeicExams!: Table<IToeicExam, string>
   toeicAttempts!: Table<IToeicAttempt, string>
+  readingTests!: Table<IReadingTest, string>
+  readingAttempts!: Table<IReadingAttempt, string>
 
   constructor() {
     super('EnmoryLocalDB')
@@ -100,6 +103,10 @@ export class EnmoryDatabase extends Dexie {
     this.version(11).stores({
       toeicExams: 'id, uid, createdAt, updatedAt, isSample',
       toeicAttempts: 'id, uid, examId, submittedAt',
+    })
+    this.version(12).stores({
+      readingTests: 'id, uid, examType, createdAt, updatedAt',
+      readingAttempts: 'id, uid, testId, createdAt',
     })
   }
 }

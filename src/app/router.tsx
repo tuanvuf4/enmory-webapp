@@ -46,6 +46,7 @@ export const RouterElement = () => {
     { path: '/', element: lazyLoadRoutes('home') },
     { path: '/library', element: lazyLoadRoutes('library') },
     { path: '/listening', element: lazyLoadRoutes('listening') },
+    { path: '/reading', element: lazyLoadRoutes('reading') },
     { path: '/test', element: lazyLoadRoutes('test') },
     { path: '/blog', element: lazyLoadRoutes('blog') },
     { path: '/blog/:id', element: lazyLoadRoutes('blogDetail') },

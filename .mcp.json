@@ -2,7 +2,7 @@
   "mcpServers": {
     "enmory": {
       "command": "node",
-      "args": ["d:/enmory-webapp/tools/enmory-mcp/index.mjs"]
+      "args": ["./tools/enmory-mcp/index.mjs"]
     }
   }
 }

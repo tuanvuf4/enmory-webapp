@@ -486,6 +486,75 @@ export const SyncChangeModal: React.FC<SyncChangeModalProps> = ({
               </Space>
             </Flex>
           </div>
+
+          {/* Reading Tests & History Section */}
+          <div
+            style={{
+              border: `1px solid ${token.colorBorderSecondary}`,
+              borderRadius: token.borderRadiusLG,
+              padding: '12px 16px',
+              backgroundColor: token.colorFillAlter,
+            }}
+          >
+            <Flex justify='space-between' align='center' wrap='wrap' gap={8}>
+              <Space size={10} align='center'>
+                <div
+                  style={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: token.borderRadiusSM,
+                    backgroundColor: '#e6fffb',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <ReadOutlined style={{ color: '#0891b2', fontSize: 16 }} />
+                </div>
+                <div>
+                  <Text strong style={{ fontSize: 13, display: 'block' }}>
+                    Reading Tests
+                  </Text>
+                  <Text type='secondary' style={{ fontSize: 11 }}>
+                    {changes?.reading?.localCount ?? 0} tests
+                  </Text>
+                </div>
+              </Space>
+
+              <Space size={8} wrap align='center'>
+                {changes?.reading?.hasChanges ? (
+                  <Tag color='cyan' style={{ margin: 0, fontWeight: 500 }}>
+                    Updates available
+                  </Tag>
+                ) : (
+                  <Tag
+                    color='success'
+                    icon={<CheckCircleOutlined />}
+                    style={{ margin: 0, fontWeight: 500 }}
+                  >
+                    Up to date
+                  </Tag>
+                )}
+                <Button
+                  size='small'
+                  type={changes?.reading?.hasChanges ? 'primary' : 'default'}
+                  ghost={Boolean(changes?.reading?.hasChanges)}
+                  icon={
+                    isSyncing && syncingType === 'reading' ? (
+                      <SyncOutlined spin />
+                    ) : (
+                      <CloudSyncOutlined />
+                    )
+                  }
+                  loading={isSyncing && syncingType === 'reading'}
+                  disabled={isSyncing}
+                  onClick={() => handleSync('sync', 'reading')}
+                >
+                  Sync
+                </Button>
+              </Space>
+            </Flex>
+          </div>
         </Flex>
 
         {/* Last Sync Info */}

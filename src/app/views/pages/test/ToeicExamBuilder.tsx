@@ -10,6 +10,7 @@ import {
   Popconfirm,
   Radio,
   Row,
+  Select,
   Space,
   Tabs,
   Tag,
@@ -109,6 +110,7 @@ export const ToeicExamBuilder: React.FC<ToeicExamBuilderProps> = ({
 
   const [title, setTitle] = useState(initialExam?.title || 'Đề thi TOEIC Listening & Reading mới')
   const [description, setDescription] = useState(initialExam?.description || '')
+  const [targetScore, setTargetScore] = useState<string | undefined>(initialExam?.targetScore)
   const [durationMinutes, setDurationMinutes] = useState<number>(
     initialExam?.durationMinutes || 120,
   )
@@ -258,6 +260,7 @@ export const ToeicExamBuilder: React.FC<ToeicExamBuilderProps> = ({
       id: initialExam?.id || `toeic_${now}_${Math.random().toString(36).slice(2, 7)}`,
       title: title.trim(),
       description: description.trim(),
+      targetScore: targetScore || undefined,
       durationMinutes: durationMinutes || 120,
       createdAt: initialExam?.createdAt || now,
       updatedAt: now,
@@ -721,7 +724,7 @@ export const ToeicExamBuilder: React.FC<ToeicExamBuilderProps> = ({
         </div>
 
         <Row gutter={[16, 16]}>
-          <Col xs={24} md={14}>
+          <Col xs={24} md={12}>
             <Text strong>Tên đề thi *</Text>
             <Input
               style={{ marginTop: 4 }}
@@ -730,7 +733,22 @@ export const ToeicExamBuilder: React.FC<ToeicExamBuilderProps> = ({
               placeholder='Ví dụ: ETS 2024 Test 1'
             />
           </Col>
-          <Col xs={24} md={10}>
+          <Col xs={24} md={6}>
+            <Text strong>Mục tiêu điểm</Text>
+            <Select
+              allowClear
+              placeholder='Chọn mục tiêu'
+              style={{ width: '100%', marginTop: 4 }}
+              value={targetScore}
+              onChange={(val) => setTargetScore(val)}
+              options={[
+                { value: '450-600', label: 'Cơ bản (450–600)' },
+                { value: '600-750', label: 'Trung cấp (600–750)' },
+                { value: '750-900+', label: 'Nâng cao (750–900+)' },
+              ]}
+            />
+          </Col>
+          <Col xs={24} md={6}>
             <Text strong>Thời gian làm bài (phút)</Text>
             <InputNumber
               style={{ width: '100%', marginTop: 4 }}

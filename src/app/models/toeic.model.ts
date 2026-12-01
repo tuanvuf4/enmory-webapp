@@ -42,6 +42,7 @@ export interface IToeicExam {
   uid?: string
   title: string
   description?: string
+  targetScore?: string
   durationMinutes: number
   createdAt: number
   updatedAt: number

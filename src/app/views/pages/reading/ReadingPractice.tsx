@@ -333,7 +333,7 @@ export const ReadingPractice: React.FC<ReadingPracticeProps> = ({ test, onBack, 
               icon={<CheckOutlined />}
               onClick={handleConfirmSubmit}
             >
-              Nộp bài & Xem đánh giá kết quả
+              Nộp bài & Xem kết quả
             </Button>
           </Space>
         </Col>

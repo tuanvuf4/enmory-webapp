@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import {
   Alert,
   Button,
@@ -11,7 +11,6 @@ import {
   Row,
   Segmented,
   Space,
-  Spin,
   Statistic,
   Tag,
   Typography,
@@ -24,14 +23,11 @@ import {
   CloseCircleFilled,
   ReadOutlined,
   RedoOutlined,
-  RobotOutlined,
   TrophyOutlined,
 } from '@ant-design/icons'
 import {
-  IReadingAiEvaluation,
   IReadingAttempt,
   IReadingTest,
-  evaluateReadingAttempt,
   isAnswerCorrect,
 } from '@/services/gemini/geminiReading.service'
 
@@ -43,7 +39,6 @@ interface ReadingResultProps {
   attempt: IReadingAttempt
   onRetry: () => void
   onBackToList: () => void
-  onEvaluationLoaded: (attemptId: string, evaluation: IReadingAiEvaluation) => void
 }
 
 type ReviewFilter = 'all' | 'wrong' | 'correct'
@@ -59,34 +54,11 @@ export const ReadingResult: React.FC<ReadingResultProps> = ({
   attempt,
   onRetry,
   onBackToList,
-  onEvaluationLoaded,
 }) => {
   const { token } = theme.useToken()
   const screens = useBreakpoint()
   const isDesktop = Boolean(screens.lg)
   const [filter, setFilter] = useState<ReviewFilter>('all')
-  const [isEvaluating, setIsEvaluating] = useState(false)
-  const [evalError, setEvalError] = useState<string | null>(null)
-
-  const runAiEvaluation = async () => {
-    setIsEvaluating(true)
-    setEvalError(null)
-    try {
-      const evaluation = await evaluateReadingAttempt(test, attempt)
-      onEvaluationLoaded(attempt.id, evaluation)
-    } catch (err: any) {
-      setEvalError(err?.message || 'Không thể tải đánh giá từ AI')
-    } finally {
-      setIsEvaluating(false)
-    }
-  }
-
-  useEffect(() => {
-    if (!attempt.aiEvaluation && !isEvaluating && !evalError) {
-      runAiEvaluation()
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [attempt.id])
 
   const filteredQuestions = useMemo(() => {
     return test.questions.filter((q) => {
@@ -158,103 +130,11 @@ export const ReadingResult: React.FC<ReadingResultProps> = ({
           <Card style={{ borderRadius: token.borderRadiusLG, height: '100%' }}>
             <Text type='secondary'>Ước lượng kết quả</Text>
             <Title level={4} style={{ marginTop: 8, marginBottom: 0, color: token.colorPrimary }}>
-              {attempt.aiEvaluation?.estimatedBandOrScore ||
-                (isEvaluating ? 'Đang phân tích...' : `${attempt.accuracy}%`)}
+              {attempt.aiEvaluation?.estimatedBandOrScore || `${attempt.accuracy}%`}
             </Title>
           </Card>
         </Col>
       </Row>
-
-      {/* AI Evaluation Card */}
-      <Card
-        title={
-          <Space>
-            <RobotOutlined style={{ color: token.colorPrimary }} />
-            <span>Nhận xét & Đánh giá từ AI</span>
-          </Space>
-        }
-        extra={
-          <Button size='small' onClick={runAiEvaluation} loading={isEvaluating}>
-            Đánh giá lại
-          </Button>
-        }
-        style={{ borderRadius: token.borderRadiusLG }}
-      >
-        {isEvaluating && !attempt.aiEvaluation ? (
-          <div style={{ textAlign: 'center', padding: '24px 0' }}>
-            <Spin tip='AI đang phân tích bài làm và đưa ra nhận xét chi tiết...' />
-          </div>
-        ) : evalError && !attempt.aiEvaluation ? (
-          <Alert
-            type='warning'
-            showIcon
-            message='Chưa thể tải đánh giá AI'
-            description={evalError}
-            action={
-              <Button size='small' type='primary' onClick={runAiEvaluation}>
-                Thử lại
-              </Button>
-            }
-          />
-        ) : attempt.aiEvaluation ? (
-          <Space direction='vertical' size='middle' style={{ width: '100%' }}>
-            <Alert
-              type='info'
-              showIcon
-              message={attempt.aiEvaluation.estimatedBandOrScore || 'Đánh giá tổng quan'}
-              description={attempt.aiEvaluation.overallComment}
-            />
-
-            <Row gutter={[16, 16]}>
-              <Col xs={24} md={8}>
-                <Card size='small' title='Điểm mạnh' style={{ height: '100%' }}>
-                  {attempt.aiEvaluation.strengths.length > 0 ? (
-                    <ul style={{ paddingLeft: 18, margin: 0 }}>
-                      {attempt.aiEvaluation.strengths.map((s, idx) => (
-                        <li key={idx} style={{ marginBottom: 4 }}>
-                          {s}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <Text type='secondary'>Chưa có dữ liệu</Text>
-                  )}
-                </Card>
-              </Col>
-              <Col xs={24} md={8}>
-                <Card size='small' title='Điểm cần cải thiện' style={{ height: '100%' }}>
-                  {attempt.aiEvaluation.weaknesses.length > 0 ? (
-                    <ul style={{ paddingLeft: 18, margin: 0 }}>
-                      {attempt.aiEvaluation.weaknesses.map((w, idx) => (
-                        <li key={idx} style={{ marginBottom: 4 }}>
-                          {w}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <Text type='secondary'>Không có lỗi đáng kể</Text>
-                  )}
-                </Card>
-              </Col>
-              <Col xs={24} md={8}>
-                <Card size='small' title='Gợi ý luyện tập' style={{ height: '100%' }}>
-                  {attempt.aiEvaluation.studyRecommendations.length > 0 ? (
-                    <ul style={{ paddingLeft: 18, margin: 0 }}>
-                      {attempt.aiEvaluation.studyRecommendations.map((r, idx) => (
-                        <li key={idx} style={{ marginBottom: 4 }}>
-                          {r}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <Text type='secondary'>Tiếp tục duy trì phong độ!</Text>
-                  )}
-                </Card>
-              </Col>
-            </Row>
-          </Space>
-        ) : null}
-      </Card>
 
       {/* Vocabulary Highlights */}
       {test.vocabularyHighlights && test.vocabularyHighlights.length > 0 && (

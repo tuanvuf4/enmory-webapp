@@ -1,13 +1,14 @@
 import {
   addDoc,
   collection,
-  deleteDoc,
   doc,
   getDoc,
   getDocs,
   query,
   setDoc,
+  Timestamp,
   where,
+  writeBatch,
 } from 'firebase/firestore'
 import { db, dbCollections } from '@/config/firebaseConfig'
 import { requireAuth } from '@/services/firebase/authService'
@@ -78,6 +79,23 @@ export const toeicApi = {
       ...(docSnap.data() as IToeicExam),
       id: docSnap.id,
     }))
+  },
+
+  /**
+   * Fetch shared TOEIC exams modified since `sinceMs` (for delta sync).
+   */
+  async getModifiedExamsSince(sinceMs: number): Promise<IToeicExam[]> {
+    try {
+      const q = query(collection(db, dbCollections.toeicExams), where('updatedAt', '>', sinceMs))
+      const snapshot = await getDocs(q)
+      return snapshot.docs.map((docSnap) => ({
+        ...(docSnap.data() as IToeicExam),
+        id: docSnap.id,
+      }))
+    } catch {
+      const all = await this.getAllExamsForSync()
+      return all.filter((e) => (e.updatedAt || e.createdAt || 0) > sinceMs)
+    }
   },
 
   /**
@@ -154,6 +172,29 @@ export const toeicApi = {
   },
 
   /**
+   * Fetch user TOEIC attempts modified since `sinceMs` (for delta sync).
+   */
+  async getModifiedUserAttemptsSince(targetUid: string, sinceMs: number): Promise<IToeicAttempt[]> {
+    if (!targetUid) return []
+    try {
+      const q = query(
+        collection(db, dbCollections.toeicAttempts),
+        where('uid', '==', targetUid),
+        where('last_update', '>', sinceMs),
+      )
+      const snapshot = await getDocs(q)
+      return snapshot.docs.map((docSnap) => ({
+        ...(docSnap.data() as IToeicAttempt),
+        id: docSnap.id,
+      }))
+    } catch {
+      // Fallback for legacy attempts without last_update or missing composite index
+      const all = await this.getUserAttempts(targetUid)
+      return all.filter((a: any) => (a.last_update || a.submittedAt || 0) > sinceMs)
+    }
+  },
+
+  /**
    * Save a user's TOEIC exam attempt to Firestore using Firestore's auto-generated ID.
    */
   async saveAttempt(attempt: IToeicAttempt): Promise<IToeicAttempt> {
@@ -166,6 +207,7 @@ export const toeicApi = {
     const payloadWithoutId = stripUndefined({
       ...rest,
       uid: user.uid,
+      last_update: Date.now(),
     })
 
     if (!isLocalTempId(existingId)) {
@@ -179,7 +221,7 @@ export const toeicApi = {
   },
 
   /**
-   * Delete a user's own TOEIC attempt from Firestore.
+   * Delete a user's own TOEIC attempt from Firestore and record deletion in deleted_records.
    */
   async deleteAttempt(attemptId: string): Promise<void> {
     const { user, error } = requireAuth()
@@ -187,10 +229,21 @@ export const toeicApi = {
       throw new Error('Bạn cần đăng nhập để xóa lịch sử.')
     }
 
+    if (isLocalTempId(attemptId)) return
+
     const ref = doc(db, dbCollections.toeicAttempts, attemptId)
     const snap = await getDoc(ref)
     if (snap.exists() && snap.data()?.uid === user.uid) {
-      await deleteDoc(ref)
+      const deletedRecordRef = doc(db, dbCollections.deleted_records, `${user.uid}_${attemptId}`)
+      const batch = writeBatch(db)
+      batch.delete(ref)
+      batch.set(deletedRecordRef, {
+        uid: user.uid,
+        recordId: attemptId,
+        collectionName: dbCollections.toeicAttempts,
+        deleted_at: Timestamp.now(),
+      })
+      await batch.commit()
     }
   },
 }

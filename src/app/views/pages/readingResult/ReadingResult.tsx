@@ -5,16 +5,11 @@ import { ArrowLeftOutlined } from '@ant-design/icons'
 import appStyle from '@/style/appStyle.module.scss'
 import { useSelector } from '@/core/hooks'
 import { firebaseAuthService } from '@/services/firebase/authService'
-import {
-  IReadingAiEvaluation,
-  IReadingAttempt,
-  IReadingTest,
-} from '@/services/gemini/geminiReading.service'
+import { IReadingAttempt, IReadingTest } from '@/services/gemini/geminiReading.service'
 import {
   getReadingAttemptById,
   getReadingTestById,
   loadReadingAttemptsLocal,
-  saveReadingAttemptLocalAndSync,
 } from '../reading/readingData'
 import { ReadingResult as ReadingResultView } from '../reading/ReadingResult'
 
@@ -65,16 +60,6 @@ export const ReadingResultPage = ({ testId, attemptId }: ReadingResultPageProps)
     }
   }, [resolvedTestId, resolvedAttemptId, uid])
 
-  const handleEvaluationLoaded = async (
-    targetAttemptId: string,
-    evaluation: IReadingAiEvaluation,
-  ) => {
-    if (!attempt || attempt.id !== targetAttemptId) return
-    const updated: IReadingAttempt = { ...attempt, aiEvaluation: evaluation }
-    setAttempt(updated)
-    await saveReadingAttemptLocalAndSync(updated, uid)
-  }
-
   if (loading) {
     return (
       <div className={appStyle.container} style={{ textAlign: 'center', padding: 64 }}>
@@ -108,7 +93,6 @@ export const ReadingResultPage = ({ testId, attemptId }: ReadingResultPageProps)
         attempt={attempt}
         onRetry={() => navigate(`/reading?id=${test.id}`)}
         onBackToList={() => navigate('/reading')}
-        onEvaluationLoaded={handleEvaluationLoaded}
       />
     </div>
   )

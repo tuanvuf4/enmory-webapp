@@ -28,7 +28,7 @@ export interface IGenerateToeicExamConfig {
 }
 
 export const STANDARD_ETS_CONFIG: IGenerateToeicExamConfig = {
-  title: 'Đề thi TOEIC Chuẩn ETS (200 câu)',
+  title: 'Đề thi TOEIC Chuẩn ETS',
   topic: 'Tổng hợp chuẩn ETS (Văn phòng, Kinh doanh, Du lịch, Mua sắm, Nhân sự)',
   difficulty: '600-750',
   durationMinutes: 120,
@@ -44,7 +44,7 @@ export const STANDARD_ETS_CONFIG: IGenerateToeicExamConfig = {
 }
 
 export const MINI_TOEIC_CONFIG: IGenerateToeicExamConfig = {
-  title: 'Đề thi TOEIC Mini Test AI (50 câu)',
+  title: 'Đề thi TOEIC Mini Test AI',
   topic: 'Tổng hợp chuẩn ETS (Văn phòng, Kinh doanh, Giao tiếp công sở)',
   difficulty: '600-750',
   durationMinutes: 30,
@@ -761,6 +761,7 @@ export async function generateFullToeicExamWithAI(
     id: uid('toeic_ai'),
     title: config.title.trim() || 'Đề thi TOEIC AI',
     description: `Đề thi tạo tự động bằng Gemini AI • Chủ đề: ${config.topic} • Mục tiêu: ${config.difficulty}`,
+    targetScore: config.difficulty,
     durationMinutes: config.durationMinutes,
     createdAt: now,
     updatedAt: now,

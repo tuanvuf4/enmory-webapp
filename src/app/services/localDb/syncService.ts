@@ -18,6 +18,7 @@ import { dictationApi } from '@/services/firebase/api/dictation.api'
 import { invalidateSearchIndex } from './searchEngine'
 import { hydrateItemsWithExamples } from '@/services/firebase/dbIntegration'
 import { syncToeicWithServer } from '@/views/pages/test/toeicData'
+import { syncReadingWithServer } from '@/views/pages/reading/readingData'
 import { doc, getDoc } from 'firebase/firestore'
 
 const SYNC_META_PREFIX = 'last_sync_time_'
@@ -36,7 +37,7 @@ const DETECTION_CACHE_TTL_MS = 30000 // 30 seconds
 
 export interface IUnsyncedRecord {
   id: string
-  type: 'item' | 'blog' | 'dictation' | 'toeic'
+  type: 'item' | 'blog' | 'dictation' | 'toeic' | 'reading'
   title: string
   reason: string
   updatedAt?: number
@@ -79,11 +80,19 @@ export interface IDataChanges {
     updatedCount: number
     deletedCount: number
   }
+  reading: {
+    hasChanges: boolean
+    localCount: number
+    serverCount: number
+    diffCount: number
+    updatedCount: number
+    deletedCount: number
+  }
   totalChanges: number
 }
 
 export type SyncMode = 'sync' | 'full-sync'
-export type SyncType = 'all' | 'item' | 'blog' | 'dictation' | 'toeic'
+export type SyncType = 'all' | 'item' | 'blog' | 'dictation' | 'toeic' | 'reading'
 
 export interface ISyncOptions {
   mode?: SyncMode
@@ -396,6 +405,7 @@ export const syncService = {
     const syncItems = targetType === 'all' || targetType === 'item'
     const syncDictations = targetType === 'all' || targetType === 'dictation'
     const syncToeic = targetType === 'all' || targetType === 'toeic'
+    const syncReading = targetType === 'all' || targetType === 'reading'
     const now = Date.now()
 
     let updatedItems = 0
@@ -1031,7 +1041,7 @@ export const syncService = {
           const userDoc = await getDoc(doc(db, dbCollections.users, uid))
           isAdmin = userDoc.exists() && userDoc.data()?.configuration?.role === 'admin'
         } catch {}
-        await syncToeicWithServer(uid, isAdmin)
+        await syncToeicWithServer(uid, isAdmin, { isFullSync, lastSyncTime })
       } catch (toeicErr: any) {
         console.warn('Failed to sync TOEIC data:', toeicErr)
         unsyncedRecords.push({
@@ -1039,6 +1049,25 @@ export const syncService = {
           type: 'toeic',
           title: 'TOEIC Exams & History Sync',
           reason: toeicErr?.message || 'Failed to sync TOEIC data',
+          updatedAt: Date.now(),
+        })
+      }
+    }
+
+    // ==========================================
+    // 5. SYNC READING TESTS & USER ATTEMPTS
+    // ==========================================
+    if (syncReading) {
+      options?.onProgress?.('Sync: Synchronizing Reading tests & attempt history...')
+      try {
+        await syncReadingWithServer(uid, { isFullSync, lastSyncTime })
+      } catch (readingErr: any) {
+        console.warn('Failed to sync Reading data:', readingErr)
+        unsyncedRecords.push({
+          id: 'reading_sync',
+          type: 'reading',
+          title: 'Reading Tests & History Sync',
+          reason: readingErr?.message || 'Failed to sync Reading data',
           updatedAt: Date.now(),
         })
       }
@@ -1175,6 +1204,14 @@ export const syncService = {
         updatedCount: 0,
         deletedCount: 0,
       },
+      reading: {
+        hasChanges: false,
+        localCount: 0,
+        serverCount: 0,
+        diffCount: 0,
+        updatedCount: 0,
+        deletedCount: 0,
+      },
       totalChanges: 0,
     }
 
@@ -1192,26 +1229,32 @@ export const syncService = {
       const hasSyncedBefore = lastSyncTime > 0
 
       // Read local counts directly from IndexedDB (0 network/Firestore cost)
-      const [localItemCount, localBlogCount, localDictationCount, localToeicExamCount] =
-        await Promise.all([
-          localDb.items.where('uid').equals(uid).count(),
-          localDb.blogs.where('uid').equals(uid).count(),
-          localDb.listeningHistory.where('uid').equals(uid).count(),
-          localDb.toeicExams.filter((e) => !e.is_deleted && !e.isSample).count(),
-        ])
-
-      const serverToeicSnap = await getDocs(collection(db, dbCollections.toeicExams)).catch(
-        () => null,
-      )
-      const serverToeicExamCount = serverToeicSnap
-        ? serverToeicSnap.docs.filter((d) => !d.data()?.is_deleted).length
-        : localToeicExamCount
-      const toeicHasChanges = serverToeicExamCount !== localToeicExamCount
+      const [
+        localItemCount,
+        localBlogCount,
+        localDictationCount,
+        localToeicExamCount,
+        localReadingTestCount,
+      ] = await Promise.all([
+        localDb.items.where('uid').equals(uid).count(),
+        localDb.blogs.where('uid').equals(uid).count(),
+        localDb.listeningHistory.where('uid').equals(uid).count(),
+        localDb.toeicExams.filter((e) => !e.is_deleted && !e.isSample).count(),
+        localDb.readingTests.filter((t) => !t.is_deleted && (!t.uid || t.uid === uid)).count(),
+      ])
 
       // Case A: Device has never synced before
       if (!hasSyncedBefore) {
         // Fast probe with limit(1) to check if cloud has any data without downloading collections
-        const [cloudItemSnap, cloudBlogSnap, cloudDictationSnap] = await Promise.all([
+        const [
+          cloudItemSnap,
+          cloudBlogSnap,
+          cloudDictationSnap,
+          cloudToeicExamSnap,
+          cloudToeicAttemptSnap,
+          cloudReadingTestSnap,
+          cloudReadingAttemptSnap,
+        ] = await Promise.all([
           getDocs(query(collection(db, dbCollections.items), where('uid', '==', uid), limit(1))),
           getDocs(
             query(
@@ -1223,17 +1266,39 @@ export const syncService = {
           getDocs(
             query(collection(db, dbCollections.dictations), where('uid', '==', uid), limit(1)),
           ),
+          getDocs(query(collection(db, dbCollections.toeicExams), limit(1))).catch(() => null),
+          getDocs(
+            query(collection(db, dbCollections.toeicAttempts), where('uid', '==', uid), limit(1)),
+          ).catch(() => null),
+          getDocs(
+            query(collection(db, dbCollections.readingTests), where('uid', '==', uid), limit(1)),
+          ).catch(() => null),
+          getDocs(
+            query(collection(db, dbCollections.readingAttempts), where('uid', '==', uid), limit(1)),
+          ).catch(() => null),
         ])
 
         const hasCloudItems = !cloudItemSnap.empty
         const hasCloudBlogs = !cloudBlogSnap.empty
         const hasCloudDictations = !cloudDictationSnap.empty
+        const hasCloudToeic = Boolean(
+          (cloudToeicExamSnap && !cloudToeicExamSnap.empty) ||
+            (cloudToeicAttemptSnap && !cloudToeicAttemptSnap.empty),
+        )
+        const hasCloudReading = Boolean(
+          (cloudReadingTestSnap && !cloudReadingTestSnap.empty) ||
+            (cloudReadingAttemptSnap && !cloudReadingAttemptSnap.empty),
+        )
+
+        const toeicHasChanges = hasCloudToeic || localToeicExamCount > 0
+        const readingHasChanges = hasCloudReading || localReadingTestCount > 0
 
         if (
           !hasCloudItems &&
           !hasCloudBlogs &&
           !hasCloudDictations &&
           !toeicHasChanges &&
+          !readingHasChanges &&
           localItemCount === 0 &&
           localBlogCount === 0 &&
           localDictationCount === 0
@@ -1243,11 +1308,8 @@ export const syncService = {
             items: { ...defaultResult.items, localCount: localItemCount },
             blogs: { ...defaultResult.blogs, localCount: localBlogCount },
             dictations: { ...defaultResult.dictations, localCount: localDictationCount },
-            toeic: {
-              ...defaultResult.toeic,
-              localCount: localToeicExamCount,
-              serverCount: serverToeicExamCount,
-            },
+            toeic: { ...defaultResult.toeic, localCount: localToeicExamCount },
+            reading: { ...defaultResult.reading, localCount: localReadingTestCount },
           }
           lastDetectionCache = { uid, result: res, timestamp: Date.now() }
           return res
@@ -1278,7 +1340,13 @@ export const syncService = {
           dictationsHasChanges = serverDictationCount !== localDictationCount
         }
 
-        if (!itemsHasChanges && !blogsHasChanges && !dictationsHasChanges && !toeicHasChanges) {
+        if (
+          !itemsHasChanges &&
+          !blogsHasChanges &&
+          !dictationsHasChanges &&
+          !toeicHasChanges &&
+          !readingHasChanges
+        ) {
           // Local database and cloud counts match. Initialize lastSyncTime so future checks use fast delta path.
           const now = Date.now()
           await this.setLastSyncTimestamp(uid, now)
@@ -1303,7 +1371,12 @@ export const syncService = {
             toeic: {
               ...defaultResult.toeic,
               localCount: localToeicExamCount,
-              serverCount: serverToeicExamCount,
+              serverCount: localToeicExamCount,
+            },
+            reading: {
+              ...defaultResult.reading,
+              localCount: localReadingTestCount,
+              serverCount: localReadingTestCount,
             },
           }
           lastDetectionCache = { uid, result: res, timestamp: Date.now() }
@@ -1311,7 +1384,12 @@ export const syncService = {
         }
 
         const res: IDataChanges = {
-          hasChanges: itemsHasChanges || blogsHasChanges || dictationsHasChanges || toeicHasChanges,
+          hasChanges:
+            itemsHasChanges ||
+            blogsHasChanges ||
+            dictationsHasChanges ||
+            toeicHasChanges ||
+            readingHasChanges,
           lastSyncTime: null,
           items: {
             hasChanges: itemsHasChanges,
@@ -1342,19 +1420,25 @@ export const syncService = {
           toeic: {
             hasChanges: toeicHasChanges,
             localCount: localToeicExamCount,
-            serverCount: serverToeicExamCount,
-            diffCount: toeicHasChanges ? Math.abs(serverToeicExamCount - localToeicExamCount) : 0,
-            updatedCount:
-              serverToeicExamCount > localToeicExamCount
-                ? serverToeicExamCount - localToeicExamCount
-                : 0,
+            serverCount: hasCloudToeic ? Math.max(localToeicExamCount, 1) : 0,
+            diffCount: toeicHasChanges ? 1 : 0,
+            updatedCount: hasCloudToeic ? 1 : 0,
+            deletedCount: 0,
+          },
+          reading: {
+            hasChanges: readingHasChanges,
+            localCount: localReadingTestCount,
+            serverCount: hasCloudReading ? Math.max(localReadingTestCount, 1) : 0,
+            diffCount: readingHasChanges ? 1 : 0,
+            updatedCount: hasCloudReading ? 1 : 0,
             deletedCount: 0,
           },
           totalChanges:
             (itemsHasChanges ? 1 : 0) +
             (blogsHasChanges ? 1 : 0) +
             (dictationsHasChanges ? 1 : 0) +
-            (toeicHasChanges ? 1 : 0),
+            (toeicHasChanges ? 1 : 0) +
+            (readingHasChanges ? 1 : 0),
         }
         lastDetectionCache = { uid, result: res, timestamp: Date.now() }
         return res
@@ -1380,7 +1464,7 @@ export const syncService = {
           collection(db, dbCollections.deleted_records),
           where('uid', '==', uid),
           where('deleted_at', '>', Timestamp.fromMillis(lastSyncTime)),
-          limit(1),
+          limit(10),
         ),
       ).catch(() => null)
 
@@ -1410,6 +1494,66 @@ export const syncService = {
         }
       })()
 
+      const toeicExamsProbePromise = getDocs(
+        query(
+          collection(db, dbCollections.toeicExams),
+          where('updatedAt', '>', lastSyncTime),
+          limit(1),
+        ),
+      ).catch(() => null)
+
+      const toeicAttemptsProbePromise = getDocs(
+        query(
+          collection(db, dbCollections.toeicAttempts),
+          where('uid', '==', uid),
+          where('last_update', '>', lastSyncTime),
+          limit(1),
+        ),
+      ).catch(() => null)
+
+      const readingTestsProbePromise = getDocs(
+        query(
+          collection(db, dbCollections.readingTests),
+          where('uid', '==', uid),
+          where('updatedAt', '>', lastSyncTime),
+          limit(1),
+        ),
+      ).catch(() => null)
+
+      const readingAttemptsProbePromise = getDocs(
+        query(
+          collection(db, dbCollections.readingAttempts),
+          where('uid', '==', uid),
+          where('last_update', '>', lastSyncTime),
+          limit(1),
+        ),
+      ).catch(() => null)
+
+      const unuploadedToeicAttemptsPromise = localDb.toeicAttempts
+        .filter(
+          (a) =>
+            (!a.uid || a.uid === uid) &&
+            (!a.id || a.id.startsWith('attempt_') || a.id.startsWith('toeic_')),
+        )
+        .count()
+        .then((c) => c > 0)
+        .catch(() => false)
+
+      const unuploadedReadingPromise = Promise.all([
+        localDb.readingTests
+          .filter((t) => (!t.uid || t.uid === uid) && (!t.id || t.id.startsWith('reading_')))
+          .count(),
+        localDb.readingAttempts
+          .filter(
+            (a) =>
+              (!a.uid || a.uid === uid) &&
+              (!a.id || a.id.startsWith('ra_') || a.id.startsWith('reading_')),
+          )
+          .count(),
+      ])
+        .then(([tCnt, aCnt]) => tCnt > 0 || aCnt > 0)
+        .catch(() => false)
+
       const serverDictationCountPromise = this.getServerDictationCount(uid, force)
       const unuploadedDictationsPromise = localDb.listeningHistory
         .where('uid')
@@ -1419,26 +1563,75 @@ export const syncService = {
         .then((cnt) => cnt > 0)
         .catch(() => false)
 
-      const [itemsProbe, deletedProbe, blogsProbe, serverDictationCount, hasUnuploadedDictations] =
-        await Promise.all([
-          itemsProbePromise,
-          deletedProbePromise,
-          blogsProbePromise,
-          serverDictationCountPromise,
-          unuploadedDictationsPromise,
-        ])
+      const [
+        itemsProbe,
+        deletedProbe,
+        blogsProbe,
+        serverDictationCount,
+        hasUnuploadedDictations,
+        toeicExamsProbe,
+        toeicAttemptsProbe,
+        readingTestsProbe,
+        readingAttemptsProbe,
+        hasUnuploadedToeic,
+        hasUnuploadedReading,
+      ] = await Promise.all([
+        itemsProbePromise,
+        deletedProbePromise,
+        blogsProbePromise,
+        serverDictationCountPromise,
+        unuploadedDictationsPromise,
+        toeicExamsProbePromise,
+        toeicAttemptsProbePromise,
+        readingTestsProbePromise,
+        readingAttemptsProbePromise,
+        unuploadedToeicAttemptsPromise,
+        unuploadedReadingPromise,
+      ])
+
+      const deletedCollections = new Set<string>()
+      if (deletedProbe && !deletedProbe.empty) {
+        deletedProbe.docs.forEach((d) => {
+          const col = d.data()?.collectionName as string | undefined
+          deletedCollections.add(col || dbCollections.items)
+        })
+      }
 
       const hasUpdatedItems = Boolean(itemsProbe && !itemsProbe.empty)
-      const hasDeletedRecords = Boolean(deletedProbe && !deletedProbe.empty)
-      const hasUpdatedBlogs = Boolean(blogsProbe && !blogsProbe.empty)
+      const hasDeletedItems = deletedCollections.has(dbCollections.items)
+      const hasDeletedBlogs =
+        deletedCollections.has(dbCollections.blogs) ||
+        deletedCollections.has(dbCollections.articles) ||
+        deletedCollections.has('blogs') ||
+        deletedCollections.has('articles')
+      const hasDeletedToeic = deletedCollections.has(dbCollections.toeicAttempts)
+      const hasDeletedReading =
+        deletedCollections.has(dbCollections.readingTests) ||
+        deletedCollections.has(dbCollections.readingAttempts)
 
-      const itemsHasChanges = hasUpdatedItems || hasDeletedRecords
-      const blogsHasChanges = hasUpdatedBlogs
+      const hasUpdatedBlogs = Boolean(blogsProbe && !blogsProbe.empty)
+      const hasUpdatedToeic =
+        Boolean(toeicExamsProbe && !toeicExamsProbe.empty) ||
+        Boolean(toeicAttemptsProbe && !toeicAttemptsProbe.empty) ||
+        hasUnuploadedToeic
+      const hasUpdatedReading =
+        Boolean(readingTestsProbe && !readingTestsProbe.empty) ||
+        Boolean(readingAttemptsProbe && !readingAttemptsProbe.empty) ||
+        hasUnuploadedReading
+
+      const itemsHasChanges = hasUpdatedItems || hasDeletedItems
+      const blogsHasChanges = hasUpdatedBlogs || hasDeletedBlogs
+      const toeicHasChanges = hasUpdatedToeic || hasDeletedToeic
+      const readingHasChanges = hasUpdatedReading || hasDeletedReading
 
       const dictationCountDiff = Math.abs(serverDictationCount - localDictationCount)
       const dictationsHasChanges = dictationCountDiff > 0 || Boolean(hasUnuploadedDictations)
       const hasChanges =
-        itemsHasChanges || blogsHasChanges || dictationsHasChanges || toeicHasChanges
+        itemsHasChanges ||
+        blogsHasChanges ||
+        dictationsHasChanges ||
+        toeicHasChanges ||
+        readingHasChanges
 
       const res: IDataChanges = {
         hasChanges,
@@ -1449,7 +1642,7 @@ export const syncService = {
           serverCount: localItemCount,
           diffCount: itemsHasChanges ? 1 : 0,
           updatedCount: hasUpdatedItems ? 1 : 0,
-          deletedCount: hasDeletedRecords ? 1 : 0,
+          deletedCount: hasDeletedItems ? 1 : 0,
         },
         blogs: {
           hasChanges: blogsHasChanges,
@@ -1457,7 +1650,7 @@ export const syncService = {
           serverCount: localBlogCount,
           diffCount: blogsHasChanges ? 1 : 0,
           updatedCount: hasUpdatedBlogs ? 1 : 0,
-          deletedCount: 0,
+          deletedCount: hasDeletedBlogs ? 1 : 0,
         },
         dictations: {
           hasChanges: dictationsHasChanges,
@@ -1475,19 +1668,25 @@ export const syncService = {
         toeic: {
           hasChanges: toeicHasChanges,
           localCount: localToeicExamCount,
-          serverCount: serverToeicExamCount,
-          diffCount: toeicHasChanges ? Math.abs(serverToeicExamCount - localToeicExamCount) : 0,
-          updatedCount:
-            serverToeicExamCount > localToeicExamCount
-              ? serverToeicExamCount - localToeicExamCount
-              : 0,
-          deletedCount: 0,
+          serverCount: localToeicExamCount,
+          diffCount: toeicHasChanges ? 1 : 0,
+          updatedCount: hasUpdatedToeic ? 1 : 0,
+          deletedCount: hasDeletedToeic ? 1 : 0,
+        },
+        reading: {
+          hasChanges: readingHasChanges,
+          localCount: localReadingTestCount,
+          serverCount: localReadingTestCount,
+          diffCount: readingHasChanges ? 1 : 0,
+          updatedCount: hasUpdatedReading ? 1 : 0,
+          deletedCount: hasDeletedReading ? 1 : 0,
         },
         totalChanges:
           (itemsHasChanges ? 1 : 0) +
           (blogsHasChanges ? 1 : 0) +
           (dictationsHasChanges ? 1 : 0) +
-          (toeicHasChanges ? 1 : 0),
+          (toeicHasChanges ? 1 : 0) +
+          (readingHasChanges ? 1 : 0),
       }
 
       lastDetectionCache = { uid, result: res, timestamp: Date.now() }

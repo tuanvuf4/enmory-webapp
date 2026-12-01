@@ -242,9 +242,7 @@ export const AppHeader = ({ styles: customStyles }: IAppHeader) => {
                   }
                   loading={isSyncing}
                   onClick={() => syncNow()}
-                >
-                  <span className='hidden sm:inline'>Sync</span>
-                </Button>
+                />
 
                 <Button
                   type='text'
@@ -286,7 +284,7 @@ export const AppHeader = ({ styles: customStyles }: IAppHeader) => {
                     }
                     onClick={(e) => e.preventDefault()}
                   >
-                    <span className='hidden sm:inline'>Add</span>
+                    Add
                   </Button>
                 </Dropdown>
 

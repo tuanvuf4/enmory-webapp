@@ -12,6 +12,8 @@ import {
 } from '@/models/toeic.model'
 import { localDb } from '@/services/localDb/db'
 import { toeicApi } from '@/services/firebase/api/toeic.api'
+import { collection, getDocs, query, Timestamp, where } from 'firebase/firestore'
+import { db, dbCollections } from '@/config/firebaseConfig'
 
 const EXAMS_STORAGE_KEY = 'enmory_toeic_exams_v1'
 const ATTEMPTS_STORAGE_KEY = 'enmory_toeic_attempts_v1'
@@ -658,68 +660,156 @@ export const loadToeicAttemptsLocal = async (uid?: string): Promise<IToeicAttemp
       } catch {}
     }
 
-    const userAttempts = await localDb.toeicAttempts.where('uid').equals(uid).toArray()
+    const userAttempts = (await localDb.toeicAttempts.toArray()).filter(
+      (a) => !a.uid || a.uid === uid,
+    )
     return userAttempts.sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0))
   } catch {
     return []
   }
 }
 
+export interface ISyncOptionsSimple {
+  isFullSync?: boolean
+  lastSyncTime?: number
+}
+
+export const getDeletedRecordIdsSince = async (
+  uid: string,
+  sinceMs: number,
+  collectionName: string,
+): Promise<string[]> => {
+  try {
+    const q = query(
+      collection(db, dbCollections.deleted_records),
+      where('uid', '==', uid),
+      where('deleted_at', '>', Timestamp.fromMillis(sinceMs)),
+    )
+    const snap = await getDocs(q)
+    return snap.docs
+      .filter((d) => d.data()?.collectionName === collectionName)
+      .map((d) => (d.data()?.recordId as string) || d.id)
+  } catch {
+    try {
+      const fallbackSnap = await getDocs(
+        query(collection(db, dbCollections.deleted_records), where('uid', '==', uid)),
+      )
+      return fallbackSnap.docs
+        .filter((d) => {
+          const data = d.data()
+          if (data?.collectionName !== collectionName) return false
+          const ms = data?.deleted_at?.toMillis
+            ? data.deleted_at.toMillis()
+            : typeof data?.deleted_at === 'number'
+              ? data.deleted_at
+              : 0
+          return ms > sinceMs
+        })
+        .map((d) => (d.data()?.recordId as string) || d.id)
+    } catch {
+      return []
+    }
+  }
+}
+
 /**
  * Synchronize shared TOEIC exams (Admin push, Everyone pull) and per-user attempt history with Firestore.
+ * Supports both Full Sync and Delta Sync (using lastSyncTime + deleted_records, matching item & blog strategy).
  */
 export const syncToeicWithServer = async (
   uid: string,
   isAdmin: boolean,
+  options?: ISyncOptionsSimple,
 ): Promise<{ syncedExams: number; syncedAttempts: number }> => {
   let syncedExams = 0
   let syncedAttempts = 0
   const pushErrors: string[] = []
+  const lastSyncTime = options?.lastSyncTime || 0
+  const isFullSync = options?.isFullSync ?? lastSyncTime <= 0
 
   // 1. Sync shared exams
-  const serverExamsAll = await toeicApi.getAllExamsForSync()
-  const serverExamMap = new Map(serverExamsAll.map((e) => [e.id, e]))
-
-  const localExams = await localDb.toeicExams.toArray()
   const toDeleteLocalIds: string[] = []
   const toPutLocalExams: IToeicExam[] = []
-
-  for (const se of serverExamsAll) {
-    if (se.is_deleted) {
-      toDeleteLocalIds.push(se.id)
-    } else {
-      toPutLocalExams.push(se)
-      syncedExams++
-    }
-  }
-
-  // Ensure built-in sample exam stays available if server has no exams yet
-  if (toPutLocalExams.length === 0 && !serverExamMap.has(SAMPLE_TOEIC_EXAM.id)) {
-    toPutLocalExams.push(SAMPLE_TOEIC_EXAM)
-  }
-
-  // If admin has local-only or newer exams (or server is completely empty), push them to server
   const examIdMigrationMap = new Map<string, string>()
-  if (isAdmin) {
-    for (const le of localExams) {
-      if (le.is_deleted) continue
-      if (le.isSample && serverExamsAll.length > 0) continue
-      const serverExam = serverExamMap.get(le.id)
-      const isNewOrNewer =
-        !serverExam || (!serverExam.is_deleted && (le.updatedAt || 0) > (serverExam.updatedAt || 0))
-      if (isNewOrNewer) {
-        try {
-          const uploaded = await toeicApi.saveExam(le)
-          if (uploaded.id !== le.id) {
-            toDeleteLocalIds.push(le.id)
-            examIdMigrationMap.set(le.id, uploaded.id)
+
+  if (isFullSync) {
+    const serverExamsAll = await toeicApi.getAllExamsForSync()
+    const serverExamMap = new Map(serverExamsAll.map((e) => [e.id, e]))
+    const localExams = await localDb.toeicExams.toArray()
+
+    for (const se of serverExamsAll) {
+      if (se.is_deleted) {
+        toDeleteLocalIds.push(se.id)
+      } else {
+        toPutLocalExams.push(se)
+        syncedExams++
+      }
+    }
+
+    // Ensure built-in sample exam stays available if server has no exams yet
+    if (toPutLocalExams.length === 0 && !serverExamMap.has(SAMPLE_TOEIC_EXAM.id)) {
+      toPutLocalExams.push(SAMPLE_TOEIC_EXAM)
+    }
+
+    if (isAdmin) {
+      for (const le of localExams) {
+        if (le.is_deleted) continue
+        if (le.isSample && serverExamsAll.length > 0) continue
+        const serverExam = serverExamMap.get(le.id)
+        const isNewOrNewer =
+          !serverExam ||
+          (!serverExam.is_deleted && (le.updatedAt || 0) > (serverExam.updatedAt || 0))
+        if (isNewOrNewer) {
+          try {
+            const uploaded = await toeicApi.saveExam(le)
+            if (uploaded.id !== le.id) {
+              toDeleteLocalIds.push(le.id)
+              examIdMigrationMap.set(le.id, uploaded.id)
+            }
+            const idx = toPutLocalExams.findIndex((e) => e.id === uploaded.id)
+            if (idx >= 0) toPutLocalExams[idx] = uploaded
+            else toPutLocalExams.push(uploaded)
+            syncedExams++
+          } catch (err: any) {
+            pushErrors.push(`Đề "${le.title}": ${err?.message || 'Lỗi đẩy lên server'}`)
           }
-          const idx = toPutLocalExams.findIndex((e) => e.id === uploaded.id)
-          if (idx >= 0) toPutLocalExams[idx] = uploaded
-          else toPutLocalExams.push(uploaded)
-          syncedExams++
-        } catch (err: any) {
-          pushErrors.push(`Đề "${le.title}": ${err?.message || 'Lỗi đẩy lên server'}`)
+        }
+      }
+    }
+  } else {
+    // Delta sync: only fetch exams modified since lastSyncTime
+    const modifiedExams = await toeicApi.getModifiedExamsSince(lastSyncTime)
+    for (const se of modifiedExams) {
+      if (se.is_deleted) {
+        toDeleteLocalIds.push(se.id)
+      } else {
+        toPutLocalExams.push(se)
+        syncedExams++
+      }
+    }
+
+    if (isAdmin) {
+      const localExams = await localDb.toeicExams.toArray()
+      for (const le of localExams) {
+        if (le.is_deleted || le.isSample) continue
+        const isTempOrNewer =
+          !le.id || le.id.startsWith('toeic_') || (le.updatedAt || 0) > lastSyncTime
+        if (isTempOrNewer) {
+          const onServer = modifiedExams.find((m) => m.id === le.id)
+          if (onServer && (onServer.updatedAt || 0) >= (le.updatedAt || 0)) continue
+          try {
+            const uploaded = await toeicApi.saveExam(le)
+            if (uploaded.id !== le.id) {
+              toDeleteLocalIds.push(le.id)
+              examIdMigrationMap.set(le.id, uploaded.id)
+            }
+            const idx = toPutLocalExams.findIndex((e) => e.id === uploaded.id)
+            if (idx >= 0) toPutLocalExams[idx] = uploaded
+            else toPutLocalExams.push(uploaded)
+            syncedExams++
+          } catch (err: any) {
+            pushErrors.push(`Đề "${le.title}": ${err?.message || 'Lỗi đẩy lên server'}`)
+          }
         }
       }
     }
@@ -735,15 +825,50 @@ export const syncToeicWithServer = async (
   })
 
   // 2. Sync per-user attempt history
-  const serverAttempts = await toeicApi.getUserAttempts(uid)
-  const serverAttemptIds = new Set(serverAttempts.map((a) => a.id))
-  const localAttempts = await localDb.toeicAttempts.where('uid').equals(uid).toArray()
+  await loadToeicAttemptsLocal(uid)
+  const localAttempts = (await localDb.toeicAttempts.toArray()).filter(
+    (a) => !a.uid || a.uid === uid,
+  )
   const attemptIdsToDelete: string[] = []
-  const attemptsToPut: IToeicAttempt[] = [...serverAttempts]
+  const attemptsToPut: IToeicAttempt[] = []
+  const isTempAttemptId = (id?: string) =>
+    !id || id.startsWith('attempt_') || id.startsWith('toeic_')
 
-  // Push any local-only attempts for this user to Firestore (replacing temp ID with Firestore ID)
-  for (const la of localAttempts) {
-    if (!serverAttemptIds.has(la.id)) {
+  if (isFullSync) {
+    const serverAttempts = await toeicApi.getUserAttempts(uid)
+    const serverAttemptIds = new Set(serverAttempts.map((a) => a.id))
+    attemptsToPut.push(...serverAttempts)
+
+    for (const la of localAttempts) {
+      if (!serverAttemptIds.has(la.id)) {
+        if (!isTempAttemptId(la.id)) {
+          attemptIdsToDelete.push(la.id)
+          continue
+        }
+        try {
+          const migratedExamId = examIdMigrationMap.get(la.examId) || la.examId
+          const uploaded = await toeicApi.saveAttempt({ ...la, examId: migratedExamId, uid })
+          if (uploaded.id !== la.id) {
+            attemptIdsToDelete.push(la.id)
+          }
+          attemptsToPut.push(uploaded)
+          syncedAttempts++
+        } catch (err: any) {
+          pushErrors.push(`Lịch sử "${la.examTitle}": ${err?.message || 'Lỗi đẩy lên server'}`)
+        }
+      }
+    }
+  } else {
+    const [modifiedAttempts, deletedIds] = await Promise.all([
+      toeicApi.getModifiedUserAttemptsSince(uid, lastSyncTime),
+      getDeletedRecordIdsSince(uid, lastSyncTime, dbCollections.toeicAttempts),
+    ])
+    attemptsToPut.push(...modifiedAttempts)
+    syncedAttempts += modifiedAttempts.length
+    attemptIdsToDelete.push(...deletedIds)
+
+    for (const la of localAttempts) {
+      if (!isTempAttemptId(la.id)) continue
       try {
         const migratedExamId = examIdMigrationMap.get(la.examId) || la.examId
         const uploaded = await toeicApi.saveAttempt({ ...la, examId: migratedExamId, uid })

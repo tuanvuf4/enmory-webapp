@@ -492,9 +492,10 @@ export const SyncDataCard: React.FC = () => {
         { text: 'Blog', value: 'blog' },
         { text: 'Dictation', value: 'dictation' },
         { text: 'TOEIC', value: 'toeic' },
+        { text: 'Reading', value: 'reading' },
       ],
       onFilter: (value, record) => record.type === value,
-      render: (type: 'item' | 'blog' | 'dictation' | 'toeic') => (
+      render: (type: IUnsyncedRecord['type']) => (
         <Tag
           color={
             type === 'item'
@@ -503,7 +504,9 @@ export const SyncDataCard: React.FC = () => {
                 ? 'purple'
                 : type === 'dictation'
                   ? 'green'
-                  : 'geekblue'
+                  : type === 'reading'
+                    ? 'cyan'
+                    : 'geekblue'
           }
           icon={
             type === 'item' ? (
@@ -524,7 +527,9 @@ export const SyncDataCard: React.FC = () => {
               ? 'Blog'
               : type === 'dictation'
                 ? 'Dictation'
-                : 'TOEIC'}
+                : type === 'reading'
+                  ? 'Reading'
+                  : 'TOEIC'}
         </Tag>
       ),
     },

@@ -44,8 +44,8 @@ import {
   loadReadingAttemptsLocal,
   loadReadingTestsLocal,
   saveReadingTestLocalAndSync,
-  syncReadingWithServer,
 } from './readingData'
+import { syncService } from '@/services/localDb/syncService'
 import { ReadingGeneratorModal } from './ReadingGeneratorModal'
 import { ReadingDetail } from '../readingDetail/ReadingDetail'
 import { ReadingResultPage } from '../readingResult/ReadingResult'
@@ -90,10 +90,14 @@ export const Reading = () => {
       }
       setIsSyncing(true)
       try {
-        await syncReadingWithServer(uid)
+        const res = await syncService.sync({ mode: 'sync', type: 'reading' })
         await refreshFromLocal()
         if (!silent) {
-          message.success('Đã đồng bộ bài đọc và lịch sử làm bài với Firestore')
+          if (res.unsyncedRecords.length > 0) {
+            message.warning(res.unsyncedRecords[0].reason || 'Một số dữ liệu chưa đồng bộ được')
+          } else {
+            message.success('Đã đồng bộ bài đọc và lịch sử làm bài với Firestore')
+          }
         }
       } catch (err: any) {
         if (!silent) {
@@ -112,6 +116,14 @@ export const Reading = () => {
       handleSync(true)
     }
   }, [uid, refreshFromLocal, handleSync])
+
+  useEffect(() => {
+    const onUpdated = () => {
+      refreshFromLocal()
+    }
+    window.addEventListener('enmory:reading-updated', onUpdated)
+    return () => window.removeEventListener('enmory:reading-updated', onUpdated)
+  }, [refreshFromLocal])
 
   const filteredTests = useMemo(() => {
     if (examFilter === 'ALL') return tests
@@ -160,14 +172,14 @@ export const Reading = () => {
 
   return (
     <div className={appStyle.container}>
-      <PageTitle content='Luyện Đọc (TOEIC & IELTS Reading)' />
+      <PageTitle content='Reading Practice' />
 
       <Space direction='vertical' size='large' style={{ width: '100%' }}>
         <Row justify='space-between' align='middle' gutter={[16, 16]}>
           <Col xs={24} md={14} lg={15}>
             <Text type='secondary'>
-              Tạo bài đọc hiểu và bộ câu hỏi chuẩn TOEIC / IELTS bằng AI, đồng bộ Firestore & local,
-              làm bài và xem đánh giá chi tiết.
+              Tạo bài đọc hiểu và bộ câu hỏi chuẩn TOEIC / IELTS bằng AI, làm bài và xem đánh giá
+              chi tiết.
             </Text>
           </Col>
           <Col xs={24} md={10} lg={9} style={{ textAlign: screens.md ? 'right' : 'left' }}>

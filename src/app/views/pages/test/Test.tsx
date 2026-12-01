@@ -20,19 +20,20 @@ import {
 import {
   CustomerServiceOutlined,
   DeleteOutlined,
-  DownloadOutlined,
   EyeOutlined,
   HistoryOutlined,
   PlayCircleOutlined,
   ReadOutlined,
   RobotOutlined,
   SyncOutlined,
+  TrophyOutlined,
 } from '@ant-design/icons'
 import appStyle from '@/style/appStyle.module.scss'
 import { PageTitle } from '@/views/components/pageTitle/PageTitle'
 import { useSelector } from '@/core/hooks'
 import { IToeicAttempt, IToeicExam, TOEIC_PARTS_META, ToeicPartNumber } from '@/models/toeic.model'
 import { localDb } from '@/services/localDb/db'
+import { syncService } from '@/services/localDb/syncService'
 import { toeicApi } from '@/services/firebase/api/toeic.api'
 import { firebaseAuthService } from '@/services/firebase/authService'
 import {
@@ -42,7 +43,6 @@ import {
   loadToeicExamsLocal,
   loadToeicProgress,
   saveToeicProgress,
-  syncToeicWithServer,
 } from './toeicData'
 import { ToeicExamPractice } from './ToeicExamPractice'
 import { ToeicExamResult } from './ToeicExamResult'
@@ -94,10 +94,14 @@ export const Test = () => {
       }
       setIsSyncing(true)
       try {
-        await syncToeicWithServer(uid, isAdmin)
+        const res = await syncService.sync({ mode: 'sync', type: 'toeic' })
         await refreshFromLocal()
         if (!silent) {
-          message.success('Đã đồng bộ đề thi và lịch sử làm bài với server')
+          if (res.unsyncedRecords.length > 0) {
+            message.warning(res.unsyncedRecords[0].reason || 'Một số dữ liệu chưa đồng bộ được')
+          } else {
+            message.success('Đã đồng bộ đề thi và lịch sử làm bài với server')
+          }
         }
       } catch (err: any) {
         if (!silent) {
@@ -205,16 +209,6 @@ export const Test = () => {
     } catch (err: any) {
       message.error(err?.message || 'Không thể xóa đề thi')
     }
-  }
-
-  const handleExportExam = (exam: IToeicExam) => {
-    const blob = new Blob([JSON.stringify(exam, null, 2)], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `${exam.title.replace(/[^a-zA-Z0-9-_]/g, '_')}.json`
-    a.click()
-    URL.revokeObjectURL(url)
   }
 
   const openLaunchModal = (exam: IToeicExam) => {
@@ -326,10 +320,10 @@ export const Test = () => {
       <Row gutter={[16, 16]}>
         {exams.map((exam) => {
           const allQs = getExamAllQuestions(exam)
-          const listeningCount = allQs.filter((q) => q.part <= 4).length
-          const readingCount = allQs.filter((q) => q.part >= 5).length
           const savedProgress = loadToeicProgress(exam.id, uid)
           const savedAnsweredCount = savedProgress ? Object.keys(savedProgress.answers).length : 0
+          const targetScore =
+            exam.targetScore || exam.description?.match(/Mục tiêu:\s*([^\s•]+)/i)?.[1]
 
           const cardActions = [
             ...(savedProgress
@@ -376,30 +370,23 @@ export const Test = () => {
                 styles={{ body: { flex: 1, display: 'flex', flexDirection: 'column' } }}
                 actions={cardActions}
               >
-                <div className='flex items-start justify-between gap-2 mb-2'>
+                <div className='mb-2'>
                   <Title level={5} style={{ margin: 0 }}>
                     {exam.title}
                   </Title>
-                  <Button
-                    size='small'
-                    type='text'
-                    icon={<DownloadOutlined />}
-                    title='Xuất JSON'
-                    onClick={() => handleExportExam(exam)}
-                  />
                 </div>
 
                 <Space wrap size={6} className='mb-2'>
                   {exam.isSample && <Tag color='purple'>Đề mẫu</Tag>}
+                  {targetScore && (
+                    <Tag icon={<TrophyOutlined />} color='gold'>
+                      Mục tiêu: {targetScore}
+                    </Tag>
+                  )}
                   {savedProgress && (
                     <Tag color='orange'>Đang làm dở ({savedAnsweredCount} câu)</Tag>
                   )}
-                  <Tag icon={<CustomerServiceOutlined />} color='blue'>
-                    Listening: {listeningCount} câu
-                  </Tag>
-                  <Tag icon={<ReadOutlined />} color='green'>
-                    Reading: {readingCount} câu
-                  </Tag>
+                  <Tag color='blue'>{allQs.length} câu</Tag>
                   <Tag>{exam.durationMinutes} phút</Tag>
                 </Space>
 
@@ -470,7 +457,7 @@ export const Test = () => {
 
   return (
     <div className={appStyle.container}>
-      <PageTitle content='TOEIC Listening & Reading' />
+      <PageTitle content='Take a test!' />
 
       {viewMode === 'list' && (
         <Space direction='vertical' size={token.size} style={{ width: '100%' }}>
@@ -479,7 +466,7 @@ export const Test = () => {
               <div>
                 <Space align='center' className='mb-1'>
                   <Title level={4} style={{ margin: 0 }}>
-                    Ngân hàng đề & Luyện thi TOEIC
+                    Bộ đề luyện thi
                   </Title>
                   <Tag color={isAdmin ? 'gold' : 'blue'}>{isAdmin ? 'Admin' : 'Kho đề chung'}</Tag>
                 </Space>

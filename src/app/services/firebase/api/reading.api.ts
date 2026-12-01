@@ -1,13 +1,14 @@
 import {
   addDoc,
   collection,
-  deleteDoc,
   doc,
   getDoc,
   getDocs,
   query,
   setDoc,
+  Timestamp,
   where,
+  writeBatch,
 } from 'firebase/firestore'
 import { db, dbCollections } from '@/config/firebaseConfig'
 import { requireAuth } from '@/services/firebase/authService'
@@ -43,6 +44,25 @@ export const readingApi = {
       ...(docSnap.data() as IReadingTest),
       id: docSnap.id,
     }))
+  },
+
+  async getModifiedTestsSince(targetUid: string, sinceMs: number): Promise<IReadingTest[]> {
+    if (!targetUid) return []
+    try {
+      const q = query(
+        collection(db, dbCollections.readingTests),
+        where('uid', '==', targetUid),
+        where('updatedAt', '>', sinceMs),
+      )
+      const snapshot = await getDocs(q)
+      return snapshot.docs.map((docSnap) => ({
+        ...(docSnap.data() as IReadingTest),
+        id: docSnap.id,
+      }))
+    } catch {
+      const all = await this.getAllTestsForSync(targetUid)
+      return all.filter((t) => (t.updatedAt || t.createdAt || 0) > sinceMs)
+    }
   },
 
   async getTestById(testId: string): Promise<IReadingTest | null> {
@@ -91,7 +111,16 @@ export const readingApi = {
     const ref = doc(db, dbCollections.readingTests, testId)
     const snap = await getDoc(ref)
     if (snap.exists() && snap.data()?.uid === user.uid) {
-      await setDoc(ref, { is_deleted: true, updatedAt: Date.now() }, { merge: true })
+      const deletedRecordRef = doc(db, dbCollections.deleted_records, `${user.uid}_${testId}`)
+      const batch = writeBatch(db)
+      batch.set(ref, { is_deleted: true, updatedAt: Date.now() }, { merge: true })
+      batch.set(deletedRecordRef, {
+        uid: user.uid,
+        recordId: testId,
+        collectionName: dbCollections.readingTests,
+        deleted_at: Timestamp.now(),
+      })
+      await batch.commit()
     }
   },
 
@@ -107,6 +136,28 @@ export const readingApi = {
       id: docSnap.id,
     }))
     return attempts.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+  },
+
+  async getModifiedUserAttemptsSince(
+    targetUid: string,
+    sinceMs: number,
+  ): Promise<IReadingAttempt[]> {
+    if (!targetUid) return []
+    try {
+      const q = query(
+        collection(db, dbCollections.readingAttempts),
+        where('uid', '==', targetUid),
+        where('last_update', '>', sinceMs),
+      )
+      const snapshot = await getDocs(q)
+      return snapshot.docs.map((docSnap) => ({
+        ...(docSnap.data() as IReadingAttempt),
+        id: docSnap.id,
+      }))
+    } catch {
+      const all = await this.getUserAttempts(targetUid)
+      return all.filter((a: any) => (a.last_update || a.createdAt || 0) > sinceMs)
+    }
   },
 
   async getAttemptById(attemptId: string): Promise<IReadingAttempt | null> {
@@ -126,6 +177,7 @@ export const readingApi = {
     const payloadWithoutId = stripUndefined({
       ...rest,
       uid: user.uid,
+      last_update: Date.now(),
     })
 
     if (!isLocalTempId(existingId)) {
@@ -149,7 +201,16 @@ export const readingApi = {
     const ref = doc(db, dbCollections.readingAttempts, attemptId)
     const snap = await getDoc(ref)
     if (snap.exists() && snap.data()?.uid === user.uid) {
-      await deleteDoc(ref)
+      const deletedRecordRef = doc(db, dbCollections.deleted_records, `${user.uid}_${attemptId}`)
+      const batch = writeBatch(db)
+      batch.delete(ref)
+      batch.set(deletedRecordRef, {
+        uid: user.uid,
+        recordId: attemptId,
+        collectionName: dbCollections.readingAttempts,
+        deleted_at: Timestamp.now(),
+      })
+      await batch.commit()
     }
   },
 }

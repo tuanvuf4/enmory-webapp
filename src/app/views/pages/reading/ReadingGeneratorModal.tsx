@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
 import {
-  Alert,
   App,
   Button,
   Col,
@@ -66,17 +65,47 @@ const IELTS_LEVELS = [
 const QUICK_TOPICS: Record<ReadingExamType, string[]> = {
   TOEIC: [
     'Business Email & Office Memo',
+    'Daily Communication & Social Conversations',
+    'Asking & Giving Directions / Public Transit',
+    'Healthy Lifestyle & Work-Life Balance',
+    'Dining, Restaurants & Food Delivery',
     'Product Launch & Marketing',
     'Travel & Hotel Reservation',
     'Human Resources & Recruitment',
     'Customer Service & Order Policy',
+    'Supply Chain & Logistics',
+    'Finance, Budgeting & Invoicing',
+    'IT Support & Software Update',
+    'Corporate Events & Conferences',
+    'Real Estate & Office Leasing',
+    'Healthcare & Employee Benefits',
+    'Manufacturing & Quality Control',
+    'Retail Promotions & E-commerce',
+    'Community Notices & Public Services',
+    'Science & Technology in Daily Life',
+    'Company Policy & Compliance',
   ],
   IELTS: [
     'Artificial Intelligence & Society',
+    'Everyday Communication & Interpersonal Skills',
+    'Urban Navigation, Maps & Public Transport',
+    'Healthy Lifestyle, Nutrition & Fitness',
+    'Modern Science & Breakthrough Discoveries',
+    'Mental Health & Mindfulness',
     'Climate Change & Renewable Energy',
     'Urbanization & Architecture',
     'Psychology & Human Memory',
     'Marine Biology & Conservation',
+    'Ancient History & Archaeology',
+    'Public Health & Preventive Medicine',
+    'Education & Language Acquisition',
+    'Behavioral Economics & Consumer Habits',
+    'Space Exploration & Astronomy',
+    'Sustainable Agriculture & Food Security',
+    'Neuroscience & Sleep Research',
+    'Cultural Heritage & Globalization',
+    'Hobbies, Leisure & Daily Routines',
+    'Robotics & Future of Work',
   ],
 }
 
@@ -226,8 +255,8 @@ export const ReadingGeneratorModal: React.FC<ReadingGeneratorModalProps> = ({
               value={examType}
               onChange={(val) => setExamType(val as ReadingExamType)}
               options={[
-                { label: 'TOEIC Reading (Part 6 / Part 7)', value: 'TOEIC' },
-                { label: 'IELTS Reading (Academic / General)', value: 'IELTS' },
+                { label: 'TOEIC Reading (Part 6 + 7)', value: 'TOEIC' },
+                { label: 'IELTS Reading', value: 'IELTS' },
               ]}
             />
           </div>
@@ -319,16 +348,6 @@ export const ReadingGeneratorModal: React.FC<ReadingGeneratorModalProps> = ({
               </Space>
             )}
           </div>
-
-          <Alert
-            type='info'
-            showIcon
-            message={
-              examType === 'TOEIC'
-                ? 'Đề TOEIC sẽ tạo câu hỏi trắc nghiệm 4 đáp án (A, B, C, D) kèm giải thích tiếng Việt và trích dẫn bằng chứng trong bài.'
-                : 'Đề IELTS sẽ kết hợp các dạng câu hỏi chuẩn (Multiple Choice, True/False/Not Given, Short Answer) kèm giải thích và đánh giá Band.'
-            }
-          />
         </Space>
       </Modal>
 

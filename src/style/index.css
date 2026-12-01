@@ -290,15 +290,6 @@ a.ck.ck-button:not(.ck-disabled):hover {
   border-color: rgba(139, 110, 247, 0.3);
 }
 
-.ant-card:not(.ant-card-small) > .ant-card-body {
-  padding: 20px 24px;
-}
-
-.ant-card .ant-card-head {
-  border-bottom: 1px solid var(--ant-color-border);
-  padding: 0 24px;
-}
-
 .ant-card .ant-card-head-title {
   font-size: 16px;
   font-weight: 600;

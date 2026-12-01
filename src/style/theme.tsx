@@ -239,6 +239,7 @@ export const appTheme: ThemeConfig = {
       headerFontSize: 16,
       headerHeight: 48,
       bodyPadding: 24,
+      headerPaddingSM: 12,
       headerPadding: 24,
     },
     Table: {
@@ -542,6 +543,7 @@ export const appDarkTheme: ThemeConfig = {
       headerFontSize: 16,
       headerHeight: 48,
       bodyPadding: 24,
+      headerPaddingSM: 12,
       headerPadding: 24,
     },
     Table: {

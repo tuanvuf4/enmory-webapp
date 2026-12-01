@@ -423,7 +423,10 @@ const MeaningSchema = z.object({
     .describe('Common collocations (format as <ul><li>...</li></ul> when multiple).'),
   synonyms: z.array(z.string()).optional().default([]),
   antonyms: z.array(z.string()).optional().default([]),
-  common: z.boolean().optional().default(true),
+  common: z
+    .boolean()
+    .optional()
+    .describe('Set true only for commonly used meanings; false for rare, archaic, or specialized meanings.'),
   enable: z.boolean().optional().default(true),
   examples: z.array(ExampleSchema).optional().default([]),
 })

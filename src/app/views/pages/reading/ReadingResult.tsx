@@ -83,7 +83,7 @@ export const ReadingResult: React.FC<ReadingResultProps> = ({
         <Col>
           <Space wrap>
             <Button icon={<ArrowLeftOutlined />} onClick={onBackToList}>
-              Danh sách bài đọc
+              Back
             </Button>
             <Tag color={test.examType === 'IELTS' ? 'purple' : 'blue'}>{test.examType}</Tag>
             <Tag>{test.format}</Tag>
@@ -139,7 +139,6 @@ export const ReadingResult: React.FC<ReadingResultProps> = ({
       {/* Vocabulary Highlights */}
       {test.vocabularyHighlights && test.vocabularyHighlights.length > 0 && (
         <Card
-          size='small'
           title={
             <Space>
               <BookOutlined style={{ color: token.colorPrimary }} />

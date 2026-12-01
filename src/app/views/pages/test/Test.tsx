@@ -390,7 +390,7 @@ export const Test = () => {
                   <Tag>{exam.durationMinutes} phút</Tag>
                 </Space>
 
-                <Paragraph type='secondary' ellipsis={{ rows: 2 }} style={{ marginBottom: 0 }}>
+                <Paragraph type='secondary' ellipsis={{ rows: 4 }} style={{ marginBottom: 0 }}>
                   {exam.description || 'Đề thi TOEIC Listening & Reading.'}
                 </Paragraph>
               </Card>

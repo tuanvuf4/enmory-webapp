@@ -158,7 +158,7 @@ export const ToeicAiGeneratorModal: React.FC<ToeicAiGeneratorModalProps> = ({
           <div className='flex items-center justify-between pr-8'>
             <Space>
               <RobotOutlined style={{ color: token.colorPrimary }} />
-              <span>Tự động tạo đề thi TOEIC bằng Gemini AI</span>
+              <span>Create Test</span>
             </Space>
             {isGenerating && (
               <Button
@@ -167,7 +167,7 @@ export const ToeicAiGeneratorModal: React.FC<ToeicAiGeneratorModalProps> = ({
                 icon={<MinusOutlined />}
                 onClick={() => setIsMinimized(true)}
               >
-                Thu nhỏ
+                Minimize
               </Button>
             )}
           </div>
@@ -175,7 +175,7 @@ export const ToeicAiGeneratorModal: React.FC<ToeicAiGeneratorModalProps> = ({
         footer={[
           isGenerating ? (
             <Button key='minimize' icon={<MinusOutlined />} onClick={() => setIsMinimized(true)}>
-              Thu nhỏ
+              Minimize
             </Button>
           ) : null,
           <Button
@@ -183,7 +183,7 @@ export const ToeicAiGeneratorModal: React.FC<ToeicAiGeneratorModalProps> = ({
             danger={isGenerating}
             onClick={isGenerating ? handleAbortGeneration : onClose}
           >
-            {isGenerating ? 'Hủy tạo đề' : 'Đóng'}
+            {isGenerating ? 'Cancel' : 'Close'}
           </Button>,
           <Button
             key='submit'
@@ -192,7 +192,7 @@ export const ToeicAiGeneratorModal: React.FC<ToeicAiGeneratorModalProps> = ({
             loading={isGenerating}
             onClick={handleGenerate}
           >
-            {isGenerating ? 'Đang tạo đề...' : `Tạo đề (${counts.total} câu)`}
+            {isGenerating ? 'Generating...' : `Generate`}
           </Button>,
         ]}
       >
@@ -403,7 +403,7 @@ export const ToeicAiGeneratorModal: React.FC<ToeicAiGeneratorModalProps> = ({
               type='info'
               showIcon
               message='Tạo đề chuẩn cấu trúc ETS bằng Gemini AI'
-              description='Đề Full Test 200 câu được tạo theo từng Part (Part 1–7) kèm kịch bản đọc giọng Gemini TTS và giải thích tiếng Việt cho từng câu.'
+              description='Đề Full Test 200 câu được tạo theo từng Part (Part 1–7).'
             />
           )}
         </Space>

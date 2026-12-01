@@ -196,7 +196,7 @@ export const Reading = () => {
                 icon={<RobotOutlined />}
                 onClick={() => setIsGeneratorOpen(true)}
               >
-                Tạo bài đọc & Câu hỏi AI
+                Tạo bài đọc
               </Button>
             </Space>
           </Col>

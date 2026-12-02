@@ -347,13 +347,26 @@ async function ensureTagsExist(uid, tagNames) {
   return Array.from(new Set(cleanNames.map((t) => existingMap.get(t.toLowerCase()) || t)))
 }
 
+function getOriginVariants(origin) {
+  const trimmed = String(origin || '').trim()
+  if (!trimmed) return []
+  const lower = trimmed.toLowerCase()
+  const capitalized = lower.charAt(0).toUpperCase() + lower.slice(1)
+  return Array.from(new Set([trimmed, lower, capitalized]))
+}
+
 async function findExistingByOrigin(uid, origin) {
-  const normalizedTarget = origin.trim().toLowerCase()
-  const snap = await getDocs(query(collection(db, 'items'), where('uid', '==', uid)))
+  const variants = getOriginVariants(origin)
+  if (variants.length === 0) return []
+  const normalizedTarget = variants[0].toLowerCase()
+  const snap = await getDocs(query(collection(db, 'items'), where('origin', 'in', variants)))
   const matches = []
   snap.forEach((docSnap) => {
     const data = docSnap.data()
-    if (String(data.origin || '').trim().toLowerCase() === normalizedTarget) {
+    if (
+      data.uid === uid &&
+      String(data.origin || '').trim().toLowerCase() === normalizedTarget
+    ) {
       matches.push({ id: docSnap.id, ...data })
     }
   })
@@ -578,16 +591,24 @@ server.tool(
     try {
       const existingMap = new Map()
       if (!skipDuplicateCheck) {
-        const snap = await getDocs(query(collection(db, 'items'), where('uid', '==', DEFAULT_UID)))
-        snap.forEach((docSnap) => {
-          const data = docSnap.data()
-          const orig = String(data.origin || '')
-            .trim()
-            .toLowerCase()
-          if (orig && !existingMap.has(orig)) {
-            existingMap.set(orig, { id: docSnap.id, created_date: data.created_date })
-          }
-        })
+        const allVariants = Array.from(
+          new Set(items.flatMap((it) => getOriginVariants(it.origin))),
+        )
+        const BATCH_LIMIT = 30
+        for (let i = 0; i < allVariants.length; i += BATCH_LIMIT) {
+          const chunk = allVariants.slice(i, i + BATCH_LIMIT)
+          const snap = await getDocs(query(collection(db, 'items'), where('origin', 'in', chunk)))
+          snap.forEach((docSnap) => {
+            const data = docSnap.data()
+            if (data.uid !== DEFAULT_UID) return
+            const orig = String(data.origin || '')
+              .trim()
+              .toLowerCase()
+            if (orig && !existingMap.has(orig)) {
+              existingMap.set(orig, { id: docSnap.id, created_date: data.created_date })
+            }
+          })
+        }
       }
 
       const allInputTags = Array.from(
@@ -676,32 +697,50 @@ server.tool(
   },
   async ({ keyword, limit }) => {
     try {
-      const snap = await getDocs(
-        query(collection(db, 'items'), where('uid', '==', DEFAULT_UID), firestoreLimit(500)),
-      )
-      const kw = keyword.trim().toLowerCase()
-      const results = []
+      const kwRaw = keyword.trim()
+      const kw = kwRaw.toLowerCase()
+      const resultsMap = new Map()
 
-      snap.forEach((docSnap) => {
+      const collectDoc = (docSnap) => {
         const data = docSnap.data()
-        const origin = String(data.origin || '')
-        const translations = (data.meanings || []).map((m) => m.translation || '').join(' ')
-        if (!kw || origin.toLowerCase().includes(kw) || translations.toLowerCase().includes(kw)) {
-          results.push({
-            id: docSnap.id,
-            origin: data.origin,
-            catId: data.catId,
-            tags: data.tags || [],
-            meanings: (data.meanings || []).map((m) => ({
-              typeId: m.typeId,
-              definition: m.definition,
-              translation: m.translation,
-            })),
-            created_date: data.created_date,
-          })
-        }
-      })
+        if (data.uid !== DEFAULT_UID || resultsMap.has(docSnap.id)) return
+        resultsMap.set(docSnap.id, {
+          id: docSnap.id,
+          origin: data.origin,
+          catId: data.catId,
+          tags: data.tags || [],
+          meanings: (data.meanings || []).map((m) => ({
+            typeId: m.typeId,
+            definition: m.definition,
+            translation: m.translation,
+          })),
+          created_date: data.created_date,
+        })
+      }
 
+      if (!kw) {
+        const snap = await getDocs(
+          query(collection(db, 'items'), where('uid', '==', DEFAULT_UID), firestoreLimit(limit)),
+        )
+        snap.forEach(collectDoc)
+      } else {
+        const variants = getOriginVariants(kwRaw)
+        const [exactSnap, prefixSnap] = await Promise.all([
+          getDocs(query(collection(db, 'items'), where('origin', 'in', variants))),
+          getDocs(
+            query(
+              collection(db, 'items'),
+              where('origin', '>=', kwRaw),
+              where('origin', '<=', `${kwRaw}\uf8ff`),
+              firestoreLimit(limit),
+            ),
+          ),
+        ])
+        exactSnap.forEach(collectDoc)
+        prefixSnap.forEach(collectDoc)
+      }
+
+      const results = Array.from(resultsMap.values())
       results.sort((a, b) => (b.created_date || 0) - (a.created_date || 0))
 
       return {

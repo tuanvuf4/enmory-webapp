@@ -30,6 +30,8 @@ public_ext/extension-config.js
 
 # Editor directories and files
 .firebase/
+.claude/
+/claude
 !.vscode/settings.json
 !.vscode/extensions.json
 .idea

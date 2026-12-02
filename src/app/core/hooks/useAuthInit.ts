@@ -9,6 +9,7 @@ import { checkAuthState } from '@/store/reducers/auth.reducer'
 import { firebaseAuthService } from '@/services/firebase/authService'
 import { useQueryClient } from '@tanstack/react-query'
 import { checklistKeys } from './useChecklist'
+import { speakingSetKeys } from './useSpeakingSet'
 import {
   setUserDefaultAiModel,
   setUserDefaultTtsModel,
@@ -45,11 +46,13 @@ export const useAuthInit = () => {
       if (user) {
         dispatch(checkAuthState() as any)
         queryClient.invalidateQueries({ queryKey: checklistKeys.all })
+        queryClient.invalidateQueries({ queryKey: speakingSetKeys.all })
         if (typeof chrome !== 'undefined' && chrome?.storage?.local) {
           chrome.storage.local.set({ enmory_uid: user.uid, enmory_email: user.email })
         }
       } else {
         queryClient.setQueryData(checklistKeys.all, [])
+        queryClient.setQueryData(speakingSetKeys.all, [])
         if (typeof chrome !== 'undefined' && chrome?.storage?.local) {
           chrome.storage.local.remove(['enmory_uid', 'enmory_email'])
         }

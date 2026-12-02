@@ -6,6 +6,7 @@ import {
   PushpinOutlined,
   PushpinFilled,
   AudioOutlined,
+  CommentOutlined,
 } from '@ant-design/icons'
 import { ItemType } from 'antd/es/menu/interface'
 
@@ -33,7 +34,7 @@ export const ActionItemExtension: React.FC<IActionItem> = (props) => {
   )
 }
 
-export const getActionMenuExample = (isPinned = false): ItemType[] => [
+export const getActionMenuExample = (isPinned = false, isInSpeakingSet = false): ItemType[] => [
   {
     key: 6,
     label: (
@@ -46,6 +47,15 @@ export const getActionMenuExample = (isPinned = false): ItemType[] => [
   {
     key: 'speak',
     label: <ActionItemExtension label='Speak' icon={<AudioOutlined />} />,
+  },
+  {
+    key: 'speaking-set',
+    label: (
+      <ActionItemExtension
+        label={isInSpeakingSet ? 'Remove from Speaking Set' : 'Speaking Set'}
+        icon={<CommentOutlined style={{ color: isInSpeakingSet ? '#52c41a' : undefined }} />}
+      />
+    ),
   },
   {
     key: 1,

@@ -17,6 +17,7 @@ import { speakSentence } from '@/helpers/mics'
 import { getCategory } from '@/helpers/item'
 import { useState } from 'react'
 import { useShadowingModal } from '@/helpers/hooks'
+import { useSpeakingSet } from '@/core/hooks'
 
 interface IProps {
   groupAction?: boolean
@@ -72,9 +73,23 @@ export const ExampleItem: React.FC<IProps> = ({
   const [isRevealed, setIsRevealed] = useState(false)
   const [isSpeaking, setIsSpeaking] = useState(false)
   const { openShadowingModal } = useShadowingModal()
+  const { isExampleInSpeakingSet, toggleExampleInSpeakingSet } = useSpeakingSet()
+  const isInSpeakingSet = isExampleInSpeakingSet(data)
 
-  const handleMenuClick: MenuProps['onClick'] = (e) => {
+  const handleMenuClick: MenuProps['onClick'] = async (e) => {
     if (e.key === 'speak') openShadowingModal([data])
+    if (e.key === 'speaking-set') {
+      try {
+        const res = await toggleExampleInSpeakingSet(data)
+        if (res.isSuccess) {
+          message.success(res.message)
+        } else {
+          message.info(res.message)
+        }
+      } catch (err: any) {
+        message.error(err?.message || 'Failed to update Speaking Set')
+      }
+    }
     if (e.key === '1') onEdit?.()
     if (e.key === '2') onDelete?.()
     if (e.key === '3') {
@@ -93,7 +108,7 @@ export const ExampleItem: React.FC<IProps> = ({
   }
 
   const getActionMenus = () => {
-    const menus = getActionMenuExample(isPinned)
+    const menus = getActionMenuExample(isPinned, isInSpeakingSet)
     return menus
       .map((menu) => {
         if (!onEdit && menu?.key === 1) return false

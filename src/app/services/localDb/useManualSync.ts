@@ -14,6 +14,7 @@ import {
 } from './syncService'
 import { itemKeys } from '@/core/hooks/useItems'
 import { blogKeys } from '@/core/hooks/useBlogs'
+import { speakingSetKeys } from '@/core/hooks/useSpeakingSet'
 import { refreshAiUsageFromCloud } from '@/services/gemini'
 import { firebaseAuthService } from '@/services/firebase/authService'
 
@@ -45,6 +46,9 @@ export const useManualSync = (options?: IUseManualSyncOptions) => {
   const [isLoadingServerDictationCount, setIsLoadingServerDictationCount] = useState<boolean>(false)
   const [serverToeicCount, setServerToeicCount] = useState<number | null>(null)
   const [isLoadingServerToeicCount, setIsLoadingServerToeicCount] = useState<boolean>(false)
+  const [serverSpeakingSetCount, setServerSpeakingSetCount] = useState<number | null>(null)
+  const [isLoadingServerSpeakingSetCount, setIsLoadingServerSpeakingSetCount] =
+    useState<boolean>(false)
   const [unsyncedRecords, setUnsyncedRecords] = useState<IUnsyncedRecord[]>([])
   const [lastSyncResult, setLastSyncResult] = useState<ISyncResult | null>(null)
   const [syncFeedback, setSyncFeedback] = useState<ISyncFeedback | null>(null)
@@ -56,10 +60,15 @@ export const useManualSync = (options?: IUseManualSyncOptions) => {
   const [isLoadingLocalBlogCount, setIsLoadingLocalBlogCount] = useState<boolean>(false)
   const [isLoadingLocalDictationCount, setIsLoadingLocalDictationCount] = useState<boolean>(false)
   const [isLoadingLocalToeicCount, setIsLoadingLocalToeicCount] = useState<boolean>(false)
+  const [isLoadingLocalSpeakingSetCount, setIsLoadingLocalSpeakingSetCount] =
+    useState<boolean>(false)
   const [manualLocalItemCount, setManualLocalItemCount] = useState<number | null>(null)
   const [manualLocalBlogCount, setManualLocalBlogCount] = useState<number | null>(null)
   const [manualLocalDictationCount, setManualLocalDictationCount] = useState<number | null>(null)
   const [manualLocalToeicCount, setManualLocalToeicCount] = useState<number | null>(null)
+  const [manualLocalSpeakingSetCount, setManualLocalSpeakingSetCount] = useState<number | null>(
+    null,
+  )
 
   const getEffectiveUid = useCallback(
     () => user?.uid || firebaseAuthService.getCurrentUser()?.uid || null,
@@ -165,8 +174,24 @@ export const useManualSync = (options?: IUseManualSyncOptions) => {
     manualLocalBlogCount !== null ? manualLocalBlogCount : (liveLocalBlogCount ?? 0)
   const localDictationCount =
     manualLocalDictationCount !== null ? manualLocalDictationCount : (liveLocalDictationCount ?? 0)
+  const liveLocalSpeakingSetCount = useLiveQuery(
+    async () => {
+      const uid = getEffectiveUid()
+      if (uid) {
+        return await localDb.speakingSets.where('uid').equals(uid).count()
+      }
+      return await localDb.speakingSets.count()
+    },
+    [user?.uid, localRefreshTick, getEffectiveUid],
+    0,
+  )
+
   const localToeicCount =
     manualLocalToeicCount !== null ? manualLocalToeicCount : (liveLocalToeicCount ?? 0)
+  const localSpeakingSetCount =
+    manualLocalSpeakingSetCount !== null
+      ? manualLocalSpeakingSetCount
+      : (liveLocalSpeakingSetCount ?? 0)
 
   // Refresh local item count directly from IndexedDB
   const refreshLocalItemCount = useCallback(async () => {
@@ -404,6 +429,46 @@ export const useManualSync = (options?: IUseManualSyncOptions) => {
     [getEffectiveUid],
   )
 
+  const refreshLocalSpeakingSetCount = useCallback(async () => {
+    setIsLoadingLocalSpeakingSetCount(true)
+    try {
+      const uid = getEffectiveUid()
+      const count = uid
+        ? await localDb.speakingSets.where('uid').equals(uid).count()
+        : await localDb.speakingSets.count()
+      setManualLocalSpeakingSetCount(count)
+      setLocalRefreshTick((t) => t + 1)
+      return count
+    } catch (err) {
+      console.warn('Failed to refresh local Speaking Set count:', err)
+      return 0
+    } finally {
+      setIsLoadingLocalSpeakingSetCount(false)
+    }
+  }, [getEffectiveUid])
+
+  const refreshServerSpeakingSetCount = useCallback(
+    async (force = false) => {
+      const uid = getEffectiveUid()
+      if (!uid) return
+
+      setIsLoadingServerSpeakingSetCount(true)
+      try {
+        if (force) {
+          syncService.clearCountCache(uid)
+        }
+        const count = await syncService.getServerSpeakingSetCount(uid, force)
+        setServerSpeakingSetCount(count)
+      } catch (err) {
+        console.warn('Failed to fetch server Speaking Set count:', err)
+        setServerSpeakingSetCount(null)
+      } finally {
+        setIsLoadingServerSpeakingSetCount(false)
+      }
+    },
+    [getEffectiveUid],
+  )
+
   const refreshAllServerCounts = useCallback(
     async (force = true) => {
       await Promise.all([
@@ -411,6 +476,7 @@ export const useManualSync = (options?: IUseManualSyncOptions) => {
         refreshServerBlogCount(force),
         refreshServerDictationCount(force),
         refreshServerToeicCount(force),
+        refreshServerSpeakingSetCount(force),
       ])
     },
     [
@@ -418,6 +484,7 @@ export const useManualSync = (options?: IUseManualSyncOptions) => {
       refreshServerBlogCount,
       refreshServerDictationCount,
       refreshServerToeicCount,
+      refreshServerSpeakingSetCount,
     ],
   )
 
@@ -428,10 +495,12 @@ export const useManualSync = (options?: IUseManualSyncOptions) => {
         refreshServerBlogCount(force),
         refreshServerDictationCount(force),
         refreshServerToeicCount(force),
+        refreshServerSpeakingSetCount(force),
         refreshLocalItemCount(),
         refreshLocalBlogCount(),
         refreshLocalDictationCount(),
         refreshLocalToeicCount(),
+        refreshLocalSpeakingSetCount(),
         refreshLastSyncTime(),
       ])
     },
@@ -440,10 +509,12 @@ export const useManualSync = (options?: IUseManualSyncOptions) => {
       refreshServerBlogCount,
       refreshServerDictationCount,
       refreshServerToeicCount,
+      refreshServerSpeakingSetCount,
       refreshLocalItemCount,
       refreshLocalBlogCount,
       refreshLocalDictationCount,
       refreshLocalToeicCount,
+      refreshLocalSpeakingSetCount,
       refreshLastSyncTime,
     ],
   )
@@ -457,6 +528,7 @@ export const useManualSync = (options?: IUseManualSyncOptions) => {
       refreshServerBlogCount(false)
       refreshServerDictationCount(false)
       refreshServerToeicCount(false)
+      refreshServerSpeakingSetCount(false)
     }
     if (uid) {
       syncService.getLastUnsyncedRecords(uid).then((records) => {
@@ -489,6 +561,7 @@ export const useManualSync = (options?: IUseManualSyncOptions) => {
           refreshServerBlogCount(false)
           refreshServerDictationCount(false)
           refreshServerToeicCount(false)
+          refreshServerSpeakingSetCount(false)
         }
         syncService.getLastUnsyncedRecords(fbUser.uid).then((records) => {
           setUnsyncedRecords(records)
@@ -543,7 +616,9 @@ export const useManualSync = (options?: IUseManualSyncOptions) => {
               ? 'luyện nghe (Dictation)'
               : type === 'toeic'
                 ? 'đề thi TOEIC (TOEIC Exams)'
-                : 'dữ liệu (Items, Blogs, Dictation & TOEIC)'
+                : type === 'speakingSet'
+                  ? 'Speaking Set'
+                  : 'dữ liệu (Items, Blogs, Dictation, TOEIC & Speaking Set)'
 
       setProgressText(
         isFullSync
@@ -568,6 +643,7 @@ export const useManualSync = (options?: IUseManualSyncOptions) => {
           if (type === 'all' || type === 'blog') await refreshServerBlogCount(true)
           if (type === 'all' || type === 'dictation') await refreshServerDictationCount(true)
           if (type === 'all' || type === 'toeic') await refreshServerToeicCount(true)
+          if (type === 'all' || type === 'speakingSet') await refreshServerSpeakingSetCount(true)
         }
         await refreshAiUsageFromCloud().catch(() => null)
 
@@ -579,11 +655,15 @@ export const useManualSync = (options?: IUseManualSyncOptions) => {
           queryClient.invalidateQueries({ queryKey: blogKeys.lists() })
           queryClient.invalidateQueries({ queryKey: blogKeys.counts() })
         }
+        if (type === 'all' || type === 'speakingSet') {
+          queryClient.invalidateQueries({ queryKey: speakingSetKeys.all })
+        }
 
         const hasAnyChanges =
           result.updatedItems > 0 ||
           result.updatedBlogs > 0 ||
           result.updatedDictations > 0 ||
+          Boolean(result.updatedSpeakingSets && result.updatedSpeakingSets > 0) ||
           result.deletedItems > 0 ||
           Boolean(result.deletedBlogs && result.deletedBlogs > 0)
 
@@ -716,6 +796,12 @@ export const useManualSync = (options?: IUseManualSyncOptions) => {
     serverToeicCount,
     isLoadingServerToeicCount,
     refreshServerToeicCount,
+    localSpeakingSetCount: localSpeakingSetCount ?? 0,
+    isLoadingLocalSpeakingSetCount,
+    refreshLocalSpeakingSetCount,
+    serverSpeakingSetCount,
+    isLoadingServerSpeakingSetCount,
+    refreshServerSpeakingSetCount,
     refreshAllServerCounts,
     refreshAllCounts,
     syncNow,

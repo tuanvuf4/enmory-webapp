@@ -2,6 +2,7 @@ import {
   checklistKeys,
   itemKeys,
   useChecklist,
+  useSpeakingSet,
   useDeleteItem,
   useDispatch,
   useSelector,
@@ -106,6 +107,8 @@ export const Item: React.FC<IProps> = ({
   const { confirm, notification, message } = usePrompt()
   const { isItemInChecklist, toggleChecklist } = useChecklist()
   const isInChecklist = isItemInChecklist(data?.id)
+  const { isItemInSpeakingSet, toggleItemInSpeakingSet } = useSpeakingSet()
+  const isInSpeakingSet = isItemInSpeakingSet(data?.id)
 
   const { viewMode } = useSelector((state) => state.setting)
 
@@ -196,13 +199,29 @@ export const Item: React.FC<IProps> = ({
         break
       }
 
+      case 'speaking-set': {
+        try {
+          const res = await toggleItemInSpeakingSet(data)
+          notification({
+            type: res.isSuccess ? 'success' : 'info',
+            message: res.message,
+          })
+        } catch (error: any) {
+          notification({
+            type: 'error',
+            message: error?.message || 'Failed to update Speaking Set',
+          })
+        }
+        break
+      }
+
       default:
         if (onViewSuccess) onViewSuccess()
         break
     }
   }
 
-  const getActionMenus = (menus = getActionMenuItem(data, isInChecklist)) => {
+  const getActionMenus = (menus = getActionMenuItem(data, isInChecklist, isInSpeakingSet)) => {
     return menus
       .map((menu) => {
         if (!menu) return false
@@ -400,6 +419,30 @@ export const Item: React.FC<IProps> = ({
     viewMode === EViewMode.LIST ? setSize(24) : setSize(8)
   }, [viewMode])
 
+  const handleDeleteExample = (meaningIndex: number, exampleIndex: number) => {
+    if (!data?.id || !data?.meanings) return
+    confirm({
+      title: 'Xóa câu ví dụ',
+      content: 'Bạn có chắc chắn muốn xóa câu ví dụ này khỏi mục từ không?',
+      okText: 'Xóa',
+      okType: 'danger',
+      onOk: async () => {
+        try {
+          const updatedMeanings = (data.meanings || []).map((m, mIdx) => {
+            if (mIdx !== meaningIndex) return m
+            const nextExamples = (m.examples || []).filter((_, exIdx) => exIdx !== exampleIndex)
+            return { ...m, examples: nextExamples }
+          })
+          const response = await itemApi.updateItem(data.id!, { meanings: updatedMeanings })
+          await onUpdateItemSuccess(response)
+          message({ type: 'success', content: 'Đã xóa câu ví dụ' })
+        } catch (error: any) {
+          message({ type: 'error', content: error?.message || 'Không thể xóa câu ví dụ' })
+        }
+      },
+    })
+  }
+
   return (
     <div className={styles.item}>
       {!data && <Skeleton active />}
@@ -583,14 +626,22 @@ export const Item: React.FC<IProps> = ({
           {/* Meanings */}
           {displayMeanings &&
             displayMeanings.length > 0 &&
-            displayMeanings.map((meaning, key) => (
-              <ItemMeaning
-                key={meaning.id || key}
-                meaning={meaning}
-                catId={data.catId as ECategory}
-                origin={data.origin}
-              />
-            ))}
+            displayMeanings.map((meaning, key) => {
+              const originalMeaningIdx = (data.meanings || []).indexOf(meaning)
+              return (
+                <ItemMeaning
+                  key={meaning.id || key}
+                  itemData={data}
+                  itemId={data.id}
+                  meaning={meaning}
+                  catId={data.catId as ECategory}
+                  origin={data.origin}
+                  onDeleteExample={(exIdx) =>
+                    handleDeleteExample(originalMeaningIdx >= 0 ? originalMeaningIdx : key, exIdx)
+                  }
+                />
+              )
+            })}
 
           {/* Show / Hide more meanings */}
           {hasMoreMeanings && (

@@ -37,7 +37,7 @@ const { useBreakpoint } = Grid
 
 interface ISyncSummary {
   key: string
-  type: 'item' | 'blog' | 'dictation' | 'toeic'
+  type: 'item' | 'blog' | 'dictation' | 'toeic' | 'speakingSet'
   title: string
   description: string
   icon: React.ReactNode
@@ -85,6 +85,12 @@ export const SyncDataCard: React.FC = () => {
     serverToeicCount,
     isLoadingServerToeicCount,
     refreshServerToeicCount,
+    localSpeakingSetCount,
+    isLoadingLocalSpeakingSetCount,
+    refreshLocalSpeakingSetCount,
+    serverSpeakingSetCount,
+    isLoadingServerSpeakingSetCount,
+    refreshServerSpeakingSetCount,
     refreshAllCounts,
     syncNow,
     clearLocalData,
@@ -115,7 +121,15 @@ export const SyncDataCard: React.FC = () => {
     serverToeicCount !== null && !isLoadingServerToeicCount && serverToeicCount !== localToeicCount
   const diffToeicCount = serverToeicCount !== null ? serverToeicCount - localToeicCount : 0
 
-  const hasDiff = hasItemDiff || hasBlogDiff || hasDictationDiff || hasToeicDiff
+  const hasSpeakingSetDiff =
+    serverSpeakingSetCount !== null &&
+    !isLoadingServerSpeakingSetCount &&
+    serverSpeakingSetCount !== localSpeakingSetCount
+  const diffSpeakingSetCount =
+    serverSpeakingSetCount !== null ? serverSpeakingSetCount - localSpeakingSetCount : 0
+
+  const hasDiff =
+    hasItemDiff || hasBlogDiff || hasDictationDiff || hasToeicDiff || hasSpeakingSetDiff
 
   const summaryData = useMemo<ISyncSummary[]>(
     () => [
@@ -187,6 +201,23 @@ export const SyncDataCard: React.FC = () => {
         hasDiff: hasToeicDiff,
         refreshServer: () => refreshServerToeicCount(true),
       },
+      {
+        key: 'speakingSet',
+        type: 'speakingSet',
+        title: 'Speaking Set',
+        description: 'Speaking Practice',
+        icon: <CustomerServiceOutlined style={{ color: '#0891b2', fontSize: 16 }} />,
+        tagColor: 'cyan',
+        unit: 'items',
+        localCount: localSpeakingSetCount,
+        isLoadingLocal: isLoadingLocalSpeakingSetCount,
+        refreshLocal: refreshLocalSpeakingSetCount,
+        serverCount: serverSpeakingSetCount,
+        isLoadingServer: isLoadingServerSpeakingSetCount,
+        diffCount: diffSpeakingSetCount,
+        hasDiff: hasSpeakingSetDiff,
+        refreshServer: () => refreshServerSpeakingSetCount(true),
+      },
     ],
     [
       token.colorPrimary,
@@ -222,6 +253,14 @@ export const SyncDataCard: React.FC = () => {
       diffToeicCount,
       hasToeicDiff,
       refreshServerToeicCount,
+      localSpeakingSetCount,
+      isLoadingLocalSpeakingSetCount,
+      refreshLocalSpeakingSetCount,
+      serverSpeakingSetCount,
+      isLoadingServerSpeakingSetCount,
+      diffSpeakingSetCount,
+      hasSpeakingSetDiff,
+      refreshServerSpeakingSetCount,
     ],
   )
 

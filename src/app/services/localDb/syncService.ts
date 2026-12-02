@@ -10,7 +10,8 @@ import {
 } from 'firebase/firestore'
 import { db, dbCollections } from '@/config/firebaseConfig'
 import { firebaseAuthService } from '@/services/firebase/authService'
-import { localDb, IListeningHistoryItem } from './db'
+import { localDb, IListeningHistoryItem, ISpeakingSetLocalDoc } from './db'
+import { ISpeakingSetDoc } from '@/models/speakingSet.model'
 import { IItem } from '@/models/item.model'
 import { IBlogItem } from '@/models/blog.model'
 import { mapDocToBlogItem } from '@/services/firebase/api/blog.api'
@@ -30,6 +31,7 @@ const serverItemCountCache = new Map<string, { count: number; timestamp: number 
 const serverBlogCountCache = new Map<string, { count: number; timestamp: number }>()
 const serverDictationCountCache = new Map<string, { count: number; timestamp: number }>()
 const serverToeicCountCache = new Map<string, { count: number; timestamp: number }>()
+const serverSpeakingSetCountCache = new Map<string, { count: number; timestamp: number }>()
 
 // In-memory cache for detectDataChanges to prevent rapid redundant checks
 let lastDetectionCache: { uid: string; result: IDataChanges; timestamp: number } | null = null
@@ -37,7 +39,7 @@ const DETECTION_CACHE_TTL_MS = 30000 // 30 seconds
 
 export interface IUnsyncedRecord {
   id: string
-  type: 'item' | 'blog' | 'dictation' | 'toeic' | 'reading'
+  type: 'item' | 'blog' | 'dictation' | 'toeic' | 'reading' | 'speakingSet'
   title: string
   reason: string
   updatedAt?: number
@@ -88,11 +90,19 @@ export interface IDataChanges {
     updatedCount: number
     deletedCount: number
   }
+  speakingSets?: {
+    hasChanges: boolean
+    localCount: number
+    serverCount: number
+    diffCount: number
+    updatedCount: number
+    deletedCount: number
+  }
   totalChanges: number
 }
 
 export type SyncMode = 'sync' | 'full-sync'
-export type SyncType = 'all' | 'item' | 'blog' | 'dictation' | 'toeic' | 'reading'
+export type SyncType = 'all' | 'item' | 'blog' | 'dictation' | 'toeic' | 'reading' | 'speakingSet'
 
 export interface ISyncOptions {
   mode?: SyncMode
@@ -111,10 +121,12 @@ export interface ISyncResult {
   updatedBlogs: number
   deletedBlogs: number
   updatedDictations: number
+  updatedSpeakingSets?: number
   totalItems: number
   totalExamples: number
   totalBlogs: number
   totalDictations: number
+  totalSpeakingSets?: number
   timestamp: number
   unsyncedRecords: IUnsyncedRecord[]
   message?: string
@@ -150,12 +162,14 @@ export const syncService = {
       serverBlogCountCache.delete(uid)
       serverDictationCountCache.delete(uid)
       serverToeicCountCache.delete(uid)
+      serverSpeakingSetCountCache.delete(uid)
       if (lastDetectionCache?.uid === uid) lastDetectionCache = null
     } else {
       serverItemCountCache.clear()
       serverBlogCountCache.clear()
       serverDictationCountCache.clear()
       serverToeicCountCache.clear()
+      serverSpeakingSetCountCache.clear()
       lastDetectionCache = null
     }
   },
@@ -261,6 +275,27 @@ export const syncService = {
     }
   },
 
+  async getServerSpeakingSetCount(uid: string, force = false): Promise<number> {
+    if (!uid) return 0
+    if (!force) {
+      const cached = serverSpeakingSetCountCache.get(uid)
+      if (cached && Date.now() - cached.timestamp < COUNT_CACHE_TTL_MS) {
+        return cached.count
+      }
+    }
+
+    try {
+      const q = query(collection(db, dbCollections.speakingSets), where('uid', '==', uid))
+      const countSnap = await getCountFromServer(q)
+      const count = countSnap.data().count
+      serverSpeakingSetCountCache.set(uid, { count, timestamp: Date.now() })
+      return count
+    } catch (err) {
+      console.warn('getServerSpeakingSetCount failed:', err)
+      throw err
+    }
+  },
+
   /**
    * Get the last sync timestamp for the given user ID.
    */
@@ -306,14 +341,18 @@ export const syncService = {
     this.clearCountCache(uid)
     await localDb.transaction(
       'rw',
-      localDb.items,
-      localDb.blogs,
-      localDb.listeningHistory,
-      localDb.syncMeta,
+      [
+        localDb.items,
+        localDb.blogs,
+        localDb.listeningHistory,
+        localDb.speakingSets,
+        localDb.syncMeta,
+      ],
       async () => {
         await localDb.items.where('uid').equals(uid).delete()
         await localDb.blogs.where('uid').equals(uid).delete()
         await localDb.listeningHistory.where('uid').equals(uid).delete()
+        await localDb.speakingSets.where('uid').equals(uid).delete()
         await localDb.syncMeta.delete(`${SYNC_META_PREFIX}${uid}`)
         await localDb.syncMeta.delete(`${UNSYNCED_META_PREFIX}${uid}`)
       },
@@ -406,12 +445,14 @@ export const syncService = {
     const syncDictations = targetType === 'all' || targetType === 'dictation'
     const syncToeic = targetType === 'all' || targetType === 'toeic'
     const syncReading = targetType === 'all' || targetType === 'reading'
+    const syncSpeakingSets = targetType === 'all' || targetType === 'speakingSet'
     const now = Date.now()
 
     let updatedItems = 0
     let deletedItems = 0
     let updatedExamples = 0
     let updatedDictations = 0
+    let updatedSpeakingSets = 0
     const unsyncedRecords: IUnsyncedRecord[] = []
 
     // ==========================================
@@ -1073,6 +1114,70 @@ export const syncService = {
       }
     }
 
+    // ==========================================
+    // 6. SYNC SPEAKING SET
+    // ==========================================
+    if (syncSpeakingSets) {
+      options?.onProgress?.('Sync: Synchronizing Speaking Set...')
+      try {
+        const speakingQuery = query(
+          collection(db, dbCollections.speakingSets),
+          where('uid', '==', uid),
+        )
+        const speakingSnap = await getDocs(speakingQuery)
+        const cloudDocs: ISpeakingSetLocalDoc[] = speakingSnap.docs.map((docSnap) => ({
+          speakingSetId: docSnap.id,
+          ...(docSnap.data() as ISpeakingSetDoc),
+        }))
+        const cloudIdSet = new Set(cloudDocs.map((d) => d.speakingSetId))
+
+        const existingLocal = await localDb.speakingSets.where('uid').equals(uid).toArray()
+        const existingMap = new Map(existingLocal.map((d) => [d.speakingSetId, d]))
+
+        const idsToDelete = existingLocal
+          .filter((d) => !cloudIdSet.has(d.speakingSetId))
+          .map((d) => d.speakingSetId)
+
+        for (const docItem of cloudDocs) {
+          const prev = existingMap.get(docItem.speakingSetId)
+          if (
+            isFullSync ||
+            !prev ||
+            (docItem.last_update || docItem.added_date || 0) >
+              (prev.last_update || prev.added_date || 0) ||
+            prev.isCompleted !== docItem.isCompleted
+          ) {
+            updatedSpeakingSets++
+          }
+        }
+
+        await localDb.transaction('rw', localDb.speakingSets, async () => {
+          if (isFullSync) {
+            await localDb.speakingSets.where('uid').equals(uid).delete()
+            if (cloudDocs.length > 0) {
+              await localDb.speakingSets.bulkPut(cloudDocs)
+            }
+          } else {
+            if (idsToDelete.length > 0) {
+              await localDb.speakingSets.bulkDelete(idsToDelete)
+            }
+            if (cloudDocs.length > 0) {
+              await localDb.speakingSets.bulkPut(cloudDocs)
+            }
+          }
+        })
+      } catch (speakingErr: any) {
+        console.warn('Failed to sync Speaking Set:', speakingErr)
+        unsyncedRecords.push({
+          id: 'speaking_set_sync',
+          type: 'speakingSet',
+          title: 'Speaking Set Sync',
+          reason: speakingErr?.message || 'Failed to sync Speaking Set',
+          updatedAt: Date.now(),
+        })
+      }
+    }
+
     // Persist latest unsynced records to syncMeta and localStorage
     try {
       await localDb.syncMeta.put({ key: `${UNSYNCED_META_PREFIX}${uid}`, value: unsyncedRecords })
@@ -1086,12 +1191,14 @@ export const syncService = {
     if (syncItems) serverItemCountCache.delete(uid)
     if (syncBlogs) serverBlogCountCache.delete(uid)
     if (syncDictations) serverDictationCountCache.delete(uid)
+    if (syncSpeakingSets) serverSpeakingSetCountCache.delete(uid)
     lastDetectionCache = null
     if (targetType === 'all') this.clearCountCache(uid)
 
     const totalItems = await localDb.items.where('uid').equals(uid).count()
     const totalBlogs = await localDb.blogs.where('uid').equals(uid).count()
     const totalDictations = await localDb.listeningHistory.where('uid').equals(uid).count()
+    const totalSpeakingSets = await localDb.speakingSets.where('uid').equals(uid).count()
 
     const allLocalItems = await localDb.items.where('uid').equals(uid).toArray()
     const totalExamples = allLocalItems.reduce(
@@ -1111,10 +1218,12 @@ export const syncService = {
       updatedBlogs,
       deletedBlogs: blogIdsToDelete.length,
       updatedDictations,
+      updatedSpeakingSets,
       totalItems,
       totalExamples,
       totalBlogs,
       totalDictations,
+      totalSpeakingSets,
       timestamp: now,
       unsyncedRecords,
     }
@@ -1212,6 +1321,14 @@ export const syncService = {
         updatedCount: 0,
         deletedCount: 0,
       },
+      speakingSets: {
+        hasChanges: false,
+        localCount: 0,
+        serverCount: 0,
+        diffCount: 0,
+        updatedCount: 0,
+        deletedCount: 0,
+      },
       totalChanges: 0,
     }
 
@@ -1235,12 +1352,14 @@ export const syncService = {
         localDictationCount,
         localToeicExamCount,
         localReadingTestCount,
+        localSpeakingSetCount,
       ] = await Promise.all([
         localDb.items.where('uid').equals(uid).count(),
         localDb.blogs.where('uid').equals(uid).count(),
         localDb.listeningHistory.where('uid').equals(uid).count(),
         localDb.toeicExams.filter((e) => !e.is_deleted && !e.isSample).count(),
         localDb.readingTests.filter((t) => !t.is_deleted && (!t.uid || t.uid === uid)).count(),
+        localDb.speakingSets.where('uid').equals(uid).count(),
       ])
 
       // Case A: Device has never synced before
@@ -1254,6 +1373,7 @@ export const syncService = {
           cloudToeicAttemptSnap,
           cloudReadingTestSnap,
           cloudReadingAttemptSnap,
+          cloudSpeakingSetSnap,
         ] = await Promise.all([
           getDocs(query(collection(db, dbCollections.items), where('uid', '==', uid), limit(1))),
           getDocs(
@@ -1276,11 +1396,15 @@ export const syncService = {
           getDocs(
             query(collection(db, dbCollections.readingAttempts), where('uid', '==', uid), limit(1)),
           ).catch(() => null),
+          getDocs(
+            query(collection(db, dbCollections.speakingSets), where('uid', '==', uid), limit(1)),
+          ).catch(() => null),
         ])
 
         const hasCloudItems = !cloudItemSnap.empty
         const hasCloudBlogs = !cloudBlogSnap.empty
         const hasCloudDictations = !cloudDictationSnap.empty
+        const hasCloudSpeakingSets = Boolean(cloudSpeakingSetSnap && !cloudSpeakingSetSnap.empty)
         const hasCloudToeic = Boolean(
           (cloudToeicExamSnap && !cloudToeicExamSnap.empty) ||
             (cloudToeicAttemptSnap && !cloudToeicAttemptSnap.empty),
@@ -1297,11 +1421,13 @@ export const syncService = {
           !hasCloudItems &&
           !hasCloudBlogs &&
           !hasCloudDictations &&
+          !hasCloudSpeakingSets &&
           !toeicHasChanges &&
           !readingHasChanges &&
           localItemCount === 0 &&
           localBlogCount === 0 &&
-          localDictationCount === 0
+          localDictationCount === 0 &&
+          localSpeakingSetCount === 0
         ) {
           const res: IDataChanges = {
             ...defaultResult,
@@ -1310,6 +1436,14 @@ export const syncService = {
             dictations: { ...defaultResult.dictations, localCount: localDictationCount },
             toeic: { ...defaultResult.toeic, localCount: localToeicExamCount },
             reading: { ...defaultResult.reading, localCount: localReadingTestCount },
+            speakingSets: {
+              hasChanges: false,
+              localCount: localSpeakingSetCount,
+              serverCount: 0,
+              diffCount: 0,
+              updatedCount: 0,
+              deletedCount: 0,
+            },
           }
           lastDetectionCache = { uid, result: res, timestamp: Date.now() }
           return res
@@ -1340,10 +1474,20 @@ export const syncService = {
           dictationsHasChanges = serverDictationCount !== localDictationCount
         }
 
+        let speakingSetsHasChanges =
+          (hasCloudSpeakingSets && localSpeakingSetCount === 0) ||
+          (!hasCloudSpeakingSets && localSpeakingSetCount > 0)
+        let serverSpeakingSetCount = hasCloudSpeakingSets ? 1 : 0
+        if (hasCloudSpeakingSets && localSpeakingSetCount > 0) {
+          serverSpeakingSetCount = await this.getServerSpeakingSetCount(uid)
+          speakingSetsHasChanges = serverSpeakingSetCount !== localSpeakingSetCount
+        }
+
         if (
           !itemsHasChanges &&
           !blogsHasChanges &&
           !dictationsHasChanges &&
+          !speakingSetsHasChanges &&
           !toeicHasChanges &&
           !readingHasChanges
         ) {
@@ -1378,6 +1522,14 @@ export const syncService = {
               localCount: localReadingTestCount,
               serverCount: localReadingTestCount,
             },
+            speakingSets: {
+              hasChanges: false,
+              localCount: localSpeakingSetCount,
+              serverCount: serverSpeakingSetCount,
+              diffCount: 0,
+              updatedCount: 0,
+              deletedCount: 0,
+            },
           }
           lastDetectionCache = { uid, result: res, timestamp: Date.now() }
           return res
@@ -1388,6 +1540,7 @@ export const syncService = {
             itemsHasChanges ||
             blogsHasChanges ||
             dictationsHasChanges ||
+            speakingSetsHasChanges ||
             toeicHasChanges ||
             readingHasChanges,
           lastSyncTime: null,
@@ -1433,10 +1586,21 @@ export const syncService = {
             updatedCount: hasCloudReading ? 1 : 0,
             deletedCount: 0,
           },
+          speakingSets: {
+            hasChanges: speakingSetsHasChanges,
+            localCount: localSpeakingSetCount,
+            serverCount: serverSpeakingSetCount,
+            diffCount: speakingSetsHasChanges
+              ? Math.abs(serverSpeakingSetCount - localSpeakingSetCount) || 1
+              : 0,
+            updatedCount: 0,
+            deletedCount: 0,
+          },
           totalChanges:
             (itemsHasChanges ? 1 : 0) +
             (blogsHasChanges ? 1 : 0) +
             (dictationsHasChanges ? 1 : 0) +
+            (speakingSetsHasChanges ? 1 : 0) +
             (toeicHasChanges ? 1 : 0) +
             (readingHasChanges ? 1 : 0),
         }
@@ -1555,6 +1719,9 @@ export const syncService = {
         .catch(() => false)
 
       const serverDictationCountPromise = this.getServerDictationCount(uid, force)
+      const serverSpeakingSetCountPromise = this.getServerSpeakingSetCount(uid, force).catch(
+        () => localSpeakingSetCount,
+      )
       const unuploadedDictationsPromise = localDb.listeningHistory
         .where('uid')
         .equals(uid)
@@ -1568,6 +1735,7 @@ export const syncService = {
         deletedProbe,
         blogsProbe,
         serverDictationCount,
+        serverSpeakingSetCount,
         hasUnuploadedDictations,
         toeicExamsProbe,
         toeicAttemptsProbe,
@@ -1580,6 +1748,7 @@ export const syncService = {
         deletedProbePromise,
         blogsProbePromise,
         serverDictationCountPromise,
+        serverSpeakingSetCountPromise,
         unuploadedDictationsPromise,
         toeicExamsProbePromise,
         toeicAttemptsProbePromise,
@@ -1626,10 +1795,13 @@ export const syncService = {
 
       const dictationCountDiff = Math.abs(serverDictationCount - localDictationCount)
       const dictationsHasChanges = dictationCountDiff > 0 || Boolean(hasUnuploadedDictations)
+      const speakingSetCountDiff = Math.abs(serverSpeakingSetCount - localSpeakingSetCount)
+      const speakingSetsHasChanges = speakingSetCountDiff > 0
       const hasChanges =
         itemsHasChanges ||
         blogsHasChanges ||
         dictationsHasChanges ||
+        speakingSetsHasChanges ||
         toeicHasChanges ||
         readingHasChanges
 
@@ -1681,10 +1853,25 @@ export const syncService = {
           updatedCount: hasUpdatedReading ? 1 : 0,
           deletedCount: hasDeletedReading ? 1 : 0,
         },
+        speakingSets: {
+          hasChanges: speakingSetsHasChanges,
+          localCount: localSpeakingSetCount,
+          serverCount: serverSpeakingSetCount,
+          diffCount: speakingSetsHasChanges ? speakingSetCountDiff || 1 : 0,
+          updatedCount:
+            serverSpeakingSetCount > localSpeakingSetCount
+              ? serverSpeakingSetCount - localSpeakingSetCount
+              : 0,
+          deletedCount:
+            localSpeakingSetCount > serverSpeakingSetCount
+              ? localSpeakingSetCount - serverSpeakingSetCount
+              : 0,
+        },
         totalChanges:
           (itemsHasChanges ? 1 : 0) +
           (blogsHasChanges ? 1 : 0) +
           (dictationsHasChanges ? 1 : 0) +
+          (speakingSetsHasChanges ? 1 : 0) +
           (toeicHasChanges ? 1 : 0) +
           (readingHasChanges ? 1 : 0),
       }

@@ -1,6 +1,6 @@
 import appStyle from '@/style/appStyle.module.scss'
 import { useItem, usePrefetchAllIotd, useSelector } from '@/core/hooks'
-import { Example } from '@/views/features/example/Example'
+import { SpeakingSet } from '@/views/features/speakingSet'
 import { StudySet } from '@/views/features/studySet/StudySet'
 import { Checklist } from '@/views/features/checklist'
 import { Widget } from '@/views/features/widget/Widget'
@@ -88,8 +88,8 @@ const Home = () => {
                   <StudySet />
                 </Widget>
 
-                <Widget title={'Examples'}>
-                  <Example />
+                <Widget title={'Speaking Set'}>
+                  <SpeakingSet />
                 </Widget>
               </Space>
             </Col>

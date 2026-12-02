@@ -3,6 +3,11 @@ import { IItem } from '@/models/item.model'
 import { IBlogItem } from '@/models/blog.model'
 import { IToeicAttempt, IToeicExam } from '@/models/toeic.model'
 import { IReadingAttempt, IReadingTest } from '@/services/gemini/geminiReading.service'
+import { ISpeakingSetDoc } from '@/models/speakingSet.model'
+
+export interface ISpeakingSetLocalDoc extends ISpeakingSetDoc {
+  speakingSetId: string
+}
 
 export interface ISyncMeta {
   key: string
@@ -63,6 +68,7 @@ export class EnmoryDatabase extends Dexie {
   toeicAttempts!: Table<IToeicAttempt, string>
   readingTests!: Table<IReadingTest, string>
   readingAttempts!: Table<IReadingAttempt, string>
+  speakingSets!: Table<ISpeakingSetLocalDoc, string>
 
   constructor() {
     super('EnmoryLocalDB')
@@ -107,6 +113,10 @@ export class EnmoryDatabase extends Dexie {
     this.version(12).stores({
       readingTests: 'id, uid, examType, createdAt, updatedAt',
       readingAttempts: 'id, uid, testId, createdAt',
+    })
+    this.version(13).stores({
+      speakingSets:
+        'speakingSetId, uid, targetType, targetId, isCompleted, added_date, last_update',
     })
   }
 }

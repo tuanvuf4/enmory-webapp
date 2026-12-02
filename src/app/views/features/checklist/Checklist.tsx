@@ -27,9 +27,10 @@ import {
   FilterOutlined,
   DownOutlined,
   AudioOutlined,
+  CommentOutlined,
 } from '@ant-design/icons'
 import clsx from 'clsx'
-import { useChecklist } from '@/core/hooks'
+import { useChecklist, useSpeakingSet } from '@/core/hooks'
 import { IChecklistItem } from '@/models/checklist.model'
 import { useItemModal, usePrompt, useShadowingModal } from '@/helpers/hooks'
 import { getCategory, hasValidMeaning } from '@/helpers/item'
@@ -55,6 +56,7 @@ export const Checklist: React.FC = () => {
   } = useChecklist()
   const { openItemModal } = useItemModal()
   const { openShadowingModal } = useShadowingModal()
+  const { isItemInSpeakingSet, toggleItemInSpeakingSet } = useSpeakingSet()
   const { message, confirm } = usePrompt()
 
   const [filter, setFilter] = useState<FilterType>('active')
@@ -590,6 +592,29 @@ export const Checklist: React.FC = () => {
                               icon: <AudioOutlined />,
                               label: 'Speak',
                               onClick: () => openShadowingModal([item]),
+                            },
+                            {
+                              key: 'speaking-set',
+                              icon: (
+                                <CommentOutlined
+                                  style={{
+                                    color: isItemInSpeakingSet(item.itemId || item.id)
+                                      ? '#52c41a'
+                                      : undefined,
+                                  }}
+                                />
+                              ),
+                              label: isItemInSpeakingSet(item.itemId || item.id)
+                                ? 'Remove from Speaking Set'
+                                : 'Add to Speaking Set',
+                              onClick: async () => {
+                                const targetItem = { ...item, id: item.itemId || item.id }
+                                const res = await toggleItemInSpeakingSet(targetItem)
+                                message({
+                                  type: res.isSuccess ? 'success' : 'info',
+                                  content: res.message,
+                                })
+                              },
                             },
                             {
                               key: 'edit',

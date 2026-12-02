@@ -10,6 +10,7 @@ import {
   SyncOutlined,
   CheckSquareOutlined,
   AudioOutlined,
+  CommentOutlined,
 } from '@ant-design/icons'
 import { ItemType } from 'antd/es/menu/interface'
 import { IItem } from '@/models/item.model'
@@ -38,7 +39,11 @@ export const ActionItem: React.FC<IActionItem> = (props) => {
   )
 }
 
-export const getActionMenuItem = (data: IItem | undefined, isInChecklist = false): ItemType[] => {
+export const getActionMenuItem = (
+  data: IItem | undefined,
+  isInChecklist = false,
+  isInSpeakingSet = false,
+): ItemType[] => {
   return [
     {
       key: '0',
@@ -50,7 +55,7 @@ export const getActionMenuItem = (data: IItem | undefined, isInChecklist = false
     },
     {
       key: 'speak',
-      label: <ActionItem label='Speak' icon={<AudioOutlined />} />,
+      label: <ActionItem label='Practice' icon={<AudioOutlined />} />,
     },
     {
       key: '2',
@@ -85,6 +90,15 @@ export const getActionMenuItem = (data: IItem | undefined, isInChecklist = false
         <ActionItem
           label={'Checklist'}
           icon={<CheckSquareOutlined style={{ color: isInChecklist ? '#52c41a' : undefined }} />}
+        />
+      ),
+    },
+    {
+      key: 'speaking-set',
+      label: (
+        <ActionItem
+          label={'Speaking'}
+          icon={<CommentOutlined style={{ color: isInSpeakingSet ? '#52c41a' : undefined }} />}
         />
       ),
     },

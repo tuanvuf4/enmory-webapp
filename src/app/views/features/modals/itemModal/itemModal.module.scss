@@ -271,6 +271,12 @@
   }
 }
 
+.addMeaningText {
+  @media (max-width: 576px) {
+    display: none;
+  }
+}
+
 .tagLabel {
   display: flex;
   align-items: center;

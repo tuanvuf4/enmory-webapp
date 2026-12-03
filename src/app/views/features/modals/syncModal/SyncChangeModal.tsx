@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { Modal, Button, Typography, Flex, Alert, theme, Tag } from 'antd'
+import { App, Modal, Button, Typography, Flex, theme, Tag } from 'antd'
 import {
   CloudSyncOutlined,
-  CheckCircleOutlined,
   SyncOutlined,
   ClockCircleOutlined,
-  WarningOutlined,
+  UserOutlined,
 } from '@ant-design/icons'
+import { useNavigate } from 'react-router-dom'
 import { useSelector } from '@/core/hooks/redux'
 import {
   syncService,
@@ -31,19 +31,19 @@ interface ISyncFieldMismatch {
   detail: string
 }
 
+const SYNC_ERROR_NOTIF_KEY = 'enmory-sync-modal-error'
+
 export const SyncChangeModal: React.FC<SyncChangeModalProps> = ({
   open: controlledOpen,
   onClose: controlledOnClose,
 }) => {
   const { token } = theme.useToken()
+  const { notification } = App.useApp()
+  const navigate = useNavigate()
   const { user, isAuth } = useSelector((state) => state.auth)
 
   const [internalOpen, setInternalOpen] = useState(false)
   const [changes, setChanges] = useState<IDataChanges | null>(null)
-  const [syncingType, setSyncingType] = useState<SyncType | null>(null)
-  const [hasSyncedInModal, setHasSyncedInModal] = useState(false)
-  const [mismatches, setMismatches] = useState<ISyncFieldMismatch[]>([])
-  const [syncError, setSyncError] = useState<string | null>(null)
 
   const isControlled = controlledOpen !== undefined
   const isOpen = isControlled ? controlledOpen : internalOpen
@@ -51,7 +51,7 @@ export const SyncChangeModal: React.FC<SyncChangeModalProps> = ({
   const hasCheckedInitialRef = useRef(false)
   const isCheckingRef = useRef(false)
 
-  const { isSyncing, progressText, syncNow, clearSyncFeedback } = useManualSync({
+  const { isSyncing, syncNow, clearSyncFeedback } = useManualSync({
     showMessages: false,
   })
 
@@ -89,9 +89,6 @@ export const SyncChangeModal: React.FC<SyncChangeModalProps> = ({
   // When controlled open is passed, verify changes and auto-close if none
   useEffect(() => {
     if (isControlled && controlledOpen && user?.uid) {
-      setHasSyncedInModal(false)
-      setMismatches([])
-      setSyncError(null)
       syncService.detectDataChanges(user.uid, true).then((detected) => {
         if (detected.hasChanges) {
           setChanges(detected)
@@ -103,18 +100,19 @@ export const SyncChangeModal: React.FC<SyncChangeModalProps> = ({
     }
   }, [isControlled, controlledOpen, user?.uid, controlledOnClose])
 
-  const handleClose = () => {
-    if (isSyncing) return
+  const closeModalOnly = () => {
     if (isControlled) {
       controlledOnClose?.()
     } else {
       setInternalOpen(false)
     }
-    setChanges(null)
-    setHasSyncedInModal(false)
-    setMismatches([])
-    setSyncError(null)
     clearSyncFeedback()
+  }
+
+  const handleClose = () => {
+    if (isSyncing) return
+    closeModalOnly()
+    setChanges(null)
   }
 
   const verifySyncResults = async (
@@ -159,7 +157,7 @@ export const SyncChangeModal: React.FC<SyncChangeModalProps> = ({
         found.push({
           key,
           label,
-          detail: `Local (${localCount}) không khớp Cloud (${serverCount})`,
+          detail: `Local (${localCount}) ≠ Cloud (${serverCount})`,
         })
       } else if (typeErrors.length > 0) {
         found.push({
@@ -188,32 +186,72 @@ export const SyncChangeModal: React.FC<SyncChangeModalProps> = ({
     return found
   }
 
+  const showErrorNotification = (description: React.ReactNode) => {
+    notification.error({
+      key: SYNC_ERROR_NOTIF_KEY,
+      message: 'Đồng bộ chưa thành công',
+      description,
+      duration: 10,
+      btn: (
+        <Button
+          type='primary'
+          size='small'
+          icon={<UserOutlined />}
+          onClick={() => {
+            notification.destroy(SYNC_ERROR_NOTIF_KEY)
+            navigate('/profile')
+          }}
+        >
+          Vào Profile
+        </Button>
+      ),
+    })
+  }
+
   const handleSync = async (mode: SyncMode = 'sync', type: SyncType = 'all') => {
     if (isSyncing) return
-    setSyncingType(type)
-    setSyncError(null)
-    setMismatches([])
-    clearSyncFeedback()
+
+    // Đóng modal ngay lập tức; nút Sync trên Header sẽ tự xoay qua useManualSync
+    closeModalOnly()
+
     try {
       const result = await syncNow(mode, type)
+
       if (result && result.isSuccess && user?.uid) {
-        const [detected, verifiedMismatches] = await Promise.all([
-          syncService.detectDataChanges(user.uid, true),
-          verifySyncResults(user.uid, result.unsyncedRecords || []),
-        ])
-        setChanges(detected)
-        setMismatches(verifiedMismatches)
-        setHasSyncedInModal(true)
-      } else if (!result) {
-        setSyncError('Không thể thực hiện đồng bộ. Vui lòng thử lại.')
-        setHasSyncedInModal(true)
+        const mismatches = await verifySyncResults(user.uid, result.unsyncedRecords || [])
+        setChanges(null)
+
+        if (mismatches.length === 0) {
+          notification.success({
+            message: 'Sync thành công!',
+            description: 'Tất cả dữ liệu giữa thiết bị và Cloud đã trùng khớp hoàn toàn.',
+            duration: 5,
+          })
+        } else {
+          showErrorNotification(
+            <Flex vertical gap={6} style={{ marginTop: 4 }}>
+              <Text type='secondary' style={{ fontSize: 12.5 }}>
+                Một số trường dữ liệu chưa trùng khớp sau khi đồng bộ:
+              </Text>
+              {mismatches.map((m) => (
+                <Flex key={m.key} justify='space-between' align='center' gap={8} wrap='wrap'>
+                  <Text strong style={{ fontSize: 12.5 }}>
+                    {m.label}
+                  </Text>
+                  <Tag color='error' style={{ margin: 0 }}>
+                    {m.detail}
+                  </Tag>
+                </Flex>
+              ))}
+            </Flex>,
+          )
+        }
+      } else {
+        showErrorNotification('Không thể thực hiện đồng bộ. Vui lòng kiểm tra lại trong Profile.')
       }
     } catch (err: any) {
       console.error('Modal sync execution error:', err)
-      setSyncError(err?.message || 'Đã xảy ra lỗi khi đồng bộ.')
-      setHasSyncedInModal(true)
-    } finally {
-      setSyncingType(null)
+      showErrorNotification(err?.message || 'Đã xảy ra lỗi khi đồng bộ dữ liệu.')
     }
   }
 
@@ -225,8 +263,6 @@ export const SyncChangeModal: React.FC<SyncChangeModalProps> = ({
     ? moment(changes.lastSyncTime).fromNow()
     : 'Never synced on this device'
 
-  const isAllSuccess = hasSyncedInModal && !isSyncing && !syncError && mismatches.length === 0
-
   return (
     <Modal
       open={isOpen}
@@ -237,12 +273,11 @@ export const SyncChangeModal: React.FC<SyncChangeModalProps> = ({
       footer={
         <Flex justify='flex-end' gap={8} style={{ paddingTop: 8 }} wrap='wrap'>
           <Button onClick={handleClose} disabled={isSyncing}>
-            {hasSyncedInModal ? 'Đóng' : 'Để sau'}
+            Để sau
           </Button>
           <Button
             type='default'
             icon={<SyncOutlined />}
-            loading={isSyncing && syncingType === 'all'}
             disabled={isSyncing}
             onClick={() => handleSync('full-sync', 'all')}
           >
@@ -250,14 +285,11 @@ export const SyncChangeModal: React.FC<SyncChangeModalProps> = ({
           </Button>
           <Button
             type='primary'
-            icon={
-              isSyncing && syncingType === 'all' ? <SyncOutlined spin /> : <CloudSyncOutlined />
-            }
-            loading={isSyncing && syncingType === 'all'}
+            icon={<CloudSyncOutlined />}
             disabled={isSyncing}
             onClick={() => handleSync('sync', 'all')}
           >
-            {isSyncing && syncingType === 'all' ? 'Syncing...' : 'Sync'}
+            Sync
           </Button>
         </Flex>
       }
@@ -282,74 +314,17 @@ export const SyncChangeModal: React.FC<SyncChangeModalProps> = ({
               Data Synchronization
             </Title>
             <Text type='secondary' style={{ fontSize: 12, fontWeight: 'normal' }}>
-              {hasSyncedInModal ? 'Kết quả đồng bộ dữ liệu' : 'Phát hiện dữ liệu mới trên Cloud'}
+              Phát hiện dữ liệu mới trên Cloud
             </Text>
           </Flex>
         </Flex>
       }
     >
       <div style={{ marginTop: 12 }}>
-        {/* Before Sync: concise prompt */}
-        {!isSyncing && !hasSyncedInModal && (
-          <Text type='secondary' style={{ display: 'block', fontSize: 13 }}>
-            Có dữ liệu mới hoặc thay đổi trên Cloud. Nhấn <b>Sync</b> để cập nhật về thiết bị này.
-          </Text>
-        )}
+        <Text type='secondary' style={{ display: 'block', fontSize: 13 }}>
+          Có dữ liệu mới hoặc thay đổi trên Cloud. Nhấn <b>Sync</b> để cập nhật về thiết bị này.
+        </Text>
 
-        {/* During Sync */}
-        {isSyncing && (
-          <Alert
-            type='info'
-            showIcon
-            icon={<SyncOutlined spin />}
-            message='Đang đồng bộ dữ liệu...'
-            description={progressText || 'Đang tải và cập nhật dữ liệu vào bộ nhớ cục bộ...'}
-          />
-        )}
-
-        {/* After Sync: only show result */}
-        {!isSyncing && hasSyncedInModal && (
-          <>
-            {syncError && (
-              <Alert type='error' showIcon message='Đồng bộ thất bại' description={syncError} />
-            )}
-
-            {isAllSuccess && (
-              <Alert
-                type='success'
-                showIcon
-                icon={<CheckCircleOutlined />}
-                message='Sync thành công!'
-                description='Tất cả dữ liệu giữa thiết bị và Cloud đã trùng khớp hoàn toàn.'
-              />
-            )}
-
-            {!syncError && mismatches.length > 0 && (
-              <Alert
-                type='error'
-                showIcon
-                icon={<WarningOutlined />}
-                message='Dữ liệu sau khi sync chưa trùng khớp'
-                description={
-                  <Flex vertical gap={6} style={{ marginTop: 6 }}>
-                    {mismatches.map((m) => (
-                      <Flex key={m.key} justify='space-between' align='center' gap={8} wrap='wrap'>
-                        <Text strong style={{ fontSize: 12.5 }}>
-                          {m.label}
-                        </Text>
-                        <Tag color='error' style={{ margin: 0 }}>
-                          {m.detail}
-                        </Tag>
-                      </Flex>
-                    ))}
-                  </Flex>
-                }
-              />
-            )}
-          </>
-        )}
-
-        {/* Last Sync Info */}
         <Flex align='center' gap={6} style={{ marginTop: 14 }}>
           <ClockCircleOutlined style={{ color: token.colorTextTertiary, fontSize: 12 }} />
           <Text type='secondary' style={{ fontSize: 12 }}>

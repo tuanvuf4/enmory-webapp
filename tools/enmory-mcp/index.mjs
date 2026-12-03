@@ -14,6 +14,7 @@ import {
   query,
   setDoc,
   where,
+  writeBatch,
 } from 'firebase/firestore'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
@@ -52,6 +53,20 @@ const TYPE_MAP = {
 }
 
 const DEFAULT_TAG_COLOR = '#1890ff'
+const USER_TAGS_CACHE_TTL_MS = 5 * 60 * 1000
+const SEARCH_CACHE_TTL_MS = 30 * 1000
+const userTagsCache = new Map()
+const searchCache = new Map()
+
+function stripHtmlForSummary(html = '', maxLen = 160) {
+  const clean = String(html || '')
+    .replace(/<[^>]*>?/gm, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!maxLen || clean.length <= maxLen) return clean
+  return `${clean.slice(0, maxLen - 1)}…`
+}
 
 function getRequiredConfig() {
   const uid = (process.env.UID || process.env.ENMORY_UID || '').trim()
@@ -236,6 +251,9 @@ async function buildItemPayload(input, uid, resolvedTags, existingDoc = null, au
     !/<img\b/i.test(String(rawMeanings[0]?.definition || ''))
   const autoImageUrl = needsAutoImage ? await fetchIllustrativeImage(origin) : null
 
+  const firstCommonIdx = rawMeanings.findIndex((m) => m.common === true)
+  const commonIndex = firstCommonIdx >= 0 ? firstCommonIdx : 0
+
   const meanings = rawMeanings
     .map((m, index) => {
       const meaningId = m.id || crypto.randomUUID()
@@ -258,7 +276,7 @@ async function buildItemPayload(input, uid, resolvedTags, existingDoc = null, au
         itemId: existingId,
         uid,
         typeId: resolveTypeId(m.type ?? m.typeId),
-        common: m.common ?? index === 0,
+        common: index === commonIndex,
         enable: m.enable ?? true,
         pronunciation: normalizePronunciation(m.pronunciation),
         note: String(m.note || ''),
@@ -297,12 +315,23 @@ async function buildItemPayload(input, uid, resolvedTags, existingDoc = null, au
   })
 }
 
-async function getUserTags(uid) {
+async function getUserTags(uid, force = false) {
+  if (!force) {
+    const cached = userTagsCache.get(uid)
+    if (cached && Date.now() - cached.timestamp < USER_TAGS_CACHE_TTL_MS) {
+      return cached.tags
+    }
+  }
   const userDoc = await getDoc(doc(db, 'users', uid))
-  if (!userDoc.exists()) return []
+  if (!userDoc.exists()) {
+    userTagsCache.set(uid, { tags: [], timestamp: Date.now() })
+    return []
+  }
   const data = userDoc.data()
   const itemTags = data?.configuration?.itemTags
-  return Array.isArray(itemTags) ? itemTags : []
+  const tags = Array.isArray(itemTags) ? itemTags : []
+  userTagsCache.set(uid, { tags, timestamp: Date.now() })
+  return tags
 }
 
 async function ensureTagsExist(uid, tagNames) {
@@ -334,14 +363,16 @@ async function ensureTagsExist(uid, tagNames) {
   }
 
   if (tagsToAdd.length > 0) {
+    const updatedTags = [...currentTags, ...tagsToAdd]
     await setDoc(
       doc(db, 'users', uid),
       {
-        configuration: { itemTags: [...currentTags, ...tagsToAdd] },
+        configuration: { itemTags: updatedTags },
         updatedAt: now,
       },
       { merge: true },
     )
+    userTagsCache.set(uid, { tags: updatedTags, timestamp: Date.now() })
   }
 
   return Array.from(new Set(cleanNames.map((t) => existingMap.get(t.toLowerCase()) || t)))
@@ -439,7 +470,9 @@ const MeaningSchema = z.object({
   common: z
     .boolean()
     .optional()
-    .describe('Set true only for commonly used meanings; false for rare, archaic, or specialized meanings.'),
+    .describe(
+      'Set true for the single primary/most common meaning (only 1 meaning per item will be marked common).',
+    ),
   enable: z.boolean().optional().default(true),
   examples: z.array(ExampleSchema).optional().default([]),
 })
@@ -530,25 +563,22 @@ server.tool(
         docId = docRef.id
         action = 'created'
       }
+      searchCache.clear()
 
       return {
         content: [
           {
             type: 'text',
-            text: JSON.stringify(
-              {
-                isSuccess: true,
-                action,
-                id: docId,
-                uid: DEFAULT_UID,
-                origin: payload.origin,
-                catId: payload.catId,
-                tags: payload.tags,
-                meaningsCount: payload.meanings.length,
-              },
-              null,
-              2,
-            ),
+            text: JSON.stringify({
+              isSuccess: true,
+              action,
+              id: docId,
+              uid: DEFAULT_UID,
+              origin: payload.origin,
+              catId: payload.catId,
+              tags: payload.tags,
+              meaningsCount: payload.meanings.length,
+            }),
           },
         ],
       }
@@ -624,6 +654,7 @@ server.tool(
       const replaced = []
       const skipped = []
 
+      const validEntries = []
       for (const item of items) {
         const trimmedOrigin = String(item.origin || '').trim()
         if (!trimmedOrigin) {
@@ -635,42 +666,57 @@ server.tool(
           (t) => tagLookup.get(t.toLowerCase()) || t,
         )
         const existingDoc = !skipDuplicateCheck ? existingMap.get(key) || null : null
-        const payload = await buildItemPayload(
-          item,
-          DEFAULT_UID,
-          resolvedTags,
-          existingDoc,
-          autoImage,
-        )
-
-        if (existingDoc) {
-          await setDoc(doc(db, 'items', existingDoc.id), payload)
-          replaced.push({ id: existingDoc.id, origin: payload.origin, catId: payload.catId })
-        } else {
-          const docRef = await addDoc(collection(db, 'items'), payload)
-          created.push({ id: docRef.id, origin: payload.origin, catId: payload.catId })
-          existingMap.set(key, { id: docRef.id, created_date: payload.created_date })
-        }
+        validEntries.push({ item, key, resolvedTags, existingDoc })
       }
+
+      // Build payloads in parallel chunks of 5 (speeds up Wikipedia image lookups)
+      const payloads = []
+      for (let i = 0; i < validEntries.length; i += 5) {
+        const chunk = validEntries.slice(i, i + 5)
+        const built = await Promise.all(
+          chunk.map(({ item, resolvedTags, existingDoc }) =>
+            buildItemPayload(item, DEFAULT_UID, resolvedTags, existingDoc, autoImage),
+          ),
+        )
+        payloads.push(...built)
+      }
+
+      // Write to Firestore in batches (up to 400 per batch)
+      const WRITE_BATCH_LIMIT = 400
+      for (let i = 0; i < validEntries.length; i += WRITE_BATCH_LIMIT) {
+        const batch = writeBatch(db)
+        const end = Math.min(i + WRITE_BATCH_LIMIT, validEntries.length)
+        for (let j = i; j < end; j++) {
+          const { key, existingDoc } = validEntries[j]
+          const payload = payloads[j]
+          if (existingDoc) {
+            batch.set(doc(db, 'items', existingDoc.id), payload)
+            replaced.push({ id: existingDoc.id, origin: payload.origin, catId: payload.catId })
+          } else {
+            const newDocRef = doc(collection(db, 'items'))
+            batch.set(newDocRef, payload)
+            created.push({ id: newDocRef.id, origin: payload.origin, catId: payload.catId })
+            existingMap.set(key, { id: newDocRef.id, created_date: payload.created_date })
+          }
+        }
+        await batch.commit()
+      }
+      searchCache.clear()
 
       return {
         content: [
           {
             type: 'text',
-            text: JSON.stringify(
-              {
-                isSuccess: true,
-                uid: DEFAULT_UID,
-                createdCount: created.length,
-                replacedCount: replaced.length,
-                skippedCount: skipped.length,
-                created,
-                replaced,
-                skipped,
-              },
-              null,
-              2,
-            ),
+            text: JSON.stringify({
+              isSuccess: true,
+              uid: DEFAULT_UID,
+              createdCount: created.length,
+              replacedCount: replaced.length,
+              skippedCount: skipped.length,
+              created,
+              replaced,
+              skipped,
+            }),
           },
         ],
       }
@@ -692,13 +738,19 @@ server.tool(
   'search_vocabulary',
   'Search existing vocabulary items in Enmory Firestore for the configured UID.',
   {
-    keyword: z.string().optional().default('').describe('Optional keyword to filter by origin or translation'),
-    limit: z.number().int().min(1).max(100).optional().default(20),
+    keyword: z.string().optional().default('').describe('Optional keyword to filter by origin'),
+    limit: z.number().int().min(1).max(50).optional().default(10),
   },
   async ({ keyword, limit }) => {
     try {
       const kwRaw = keyword.trim()
       const kw = kwRaw.toLowerCase()
+      const cacheKey = `${DEFAULT_UID}:${kw}:${limit}`
+      const cached = searchCache.get(cacheKey)
+      if (cached && Date.now() - cached.timestamp < SEARCH_CACHE_TTL_MS) {
+        return { content: [{ type: 'text', text: cached.text }] }
+      }
+
       const resultsMap = new Map()
 
       const collectDoc = (docSnap) => {
@@ -711,8 +763,8 @@ server.tool(
           tags: data.tags || [],
           meanings: (data.meanings || []).map((m) => ({
             typeId: m.typeId,
-            definition: m.definition,
-            translation: m.translation,
+            definition: stripHtmlForSummary(m.definition, 160),
+            translation: stripHtmlForSummary(m.translation, 160),
           })),
           created_date: data.created_date,
         })
@@ -725,39 +777,36 @@ server.tool(
         snap.forEach(collectDoc)
       } else {
         const variants = getOriginVariants(kwRaw)
-        const [exactSnap, prefixSnap] = await Promise.all([
-          getDocs(query(collection(db, 'items'), where('origin', 'in', variants))),
-          getDocs(
+        const exactSnap = await getDocs(
+          query(collection(db, 'items'), where('origin', 'in', variants)),
+        )
+        exactSnap.forEach(collectDoc)
+
+        if (resultsMap.size < limit) {
+          const prefixSnap = await getDocs(
             query(
               collection(db, 'items'),
               where('origin', '>=', kwRaw),
               where('origin', '<=', `${kwRaw}\uf8ff`),
               firestoreLimit(limit),
             ),
-          ),
-        ])
-        exactSnap.forEach(collectDoc)
-        prefixSnap.forEach(collectDoc)
+          )
+          prefixSnap.forEach(collectDoc)
+        }
       }
 
       const results = Array.from(resultsMap.values())
       results.sort((a, b) => (b.created_date || 0) - (a.created_date || 0))
 
+      const text = JSON.stringify({
+        uid: DEFAULT_UID,
+        totalMatched: results.length,
+        items: results.slice(0, limit),
+      })
+      searchCache.set(cacheKey, { text, timestamp: Date.now() })
+
       return {
-        content: [
-          {
-            type: 'text',
-            text: JSON.stringify(
-              {
-                uid: DEFAULT_UID,
-                totalMatched: results.length,
-                items: results.slice(0, limit),
-              },
-              null,
-              2,
-            ),
-          },
-        ],
+        content: [{ type: 'text', text }],
       }
     } catch (error) {
       return {
@@ -784,15 +833,11 @@ server.tool(
         content: [
           {
             type: 'text',
-            text: JSON.stringify(
-              {
-                uid: DEFAULT_UID,
-                count: tags.length,
-                tags: tags.map((t) => ({ name: t.name, value: t.value, color: t.color })),
-              },
-              null,
-              2,
-            ),
+            text: JSON.stringify({
+              uid: DEFAULT_UID,
+              count: tags.length,
+              tags: tags.map((t) => ({ name: t.name, value: t.value, color: t.color })),
+            }),
           },
         ],
       }

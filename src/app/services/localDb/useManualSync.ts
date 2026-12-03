@@ -29,13 +29,29 @@ export interface IUseManualSyncOptions {
   showMessages?: boolean
 }
 
+let globalIsSyncing = false
+const syncingListeners = new Set<(val: boolean) => void>()
+
+const setGlobalIsSyncing = (val: boolean) => {
+  globalIsSyncing = val
+  syncingListeners.forEach((listener) => listener(val))
+}
+
 export const useManualSync = (options?: IUseManualSyncOptions) => {
   const autoFetchServerCounts = options?.autoFetchServerCounts ?? false
   const showMessages = options?.showMessages ?? true
   const { user } = useSelector((state) => state.auth)
   const queryClient = useQueryClient()
 
-  const [isSyncing, setIsSyncing] = useState(false)
+  const [isSyncing, setIsSyncing] = useState(globalIsSyncing)
+
+  useEffect(() => {
+    setIsSyncing(globalIsSyncing)
+    syncingListeners.add(setIsSyncing)
+    return () => {
+      syncingListeners.delete(setIsSyncing)
+    }
+  }, [])
   const [progressText, setProgressText] = useState('')
   const [lastSyncTime, setLastSyncTime] = useState<number | null>(null)
   const [serverItemCount, setServerItemCount] = useState<number | null>(null)
@@ -606,7 +622,7 @@ export const useManualSync = (options?: IUseManualSyncOptions) => {
         return null
       }
 
-      setIsSyncing(true)
+      setGlobalIsSyncing(true)
       const targetLabel =
         type === 'item'
           ? 'từ vựng (Items)'
@@ -720,7 +736,7 @@ export const useManualSync = (options?: IUseManualSyncOptions) => {
         }
         return null
       } finally {
-        setIsSyncing(false)
+        setGlobalIsSyncing(false)
         setProgressText('')
       }
     },

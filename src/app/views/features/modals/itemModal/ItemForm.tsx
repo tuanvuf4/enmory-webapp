@@ -56,8 +56,6 @@ import {
   ForkOutlined,
   ApartmentOutlined,
   ShareAltOutlined,
-  UpCircleFilled,
-  DownCircleFilled,
   CheckCircleOutlined,
   CloseCircleOutlined,
 } from '@ant-design/icons'
@@ -1322,6 +1320,7 @@ export const ItemForm: React.FC<ItemFormProps> = ({
         <Suspense fallback={<div>Đang tải phần định nghĩa...</div>}>
           <MeaningItemForm
             showMeanings={showMeanings}
+            onToggleShowMeanings={() => setShowMeanings((prev) => !prev)}
             catType={catType as ECategory}
             onSubmit={handleSaveMeaning}
           />
@@ -1332,17 +1331,6 @@ export const ItemForm: React.FC<ItemFormProps> = ({
       <div className={styles.stickyFooter}>
         <div className={styles.footerInfo}>
           <Flex align='center' gap={8} wrap='wrap'>
-            {currentItem.meanings &&
-              currentItem.meanings.length > 0 &&
-              item.meanings &&
-              item.meanings.length > 0 && (
-                <Button
-                  size={'middle'}
-                  icon={showMeanings ? <UpCircleFilled /> : <DownCircleFilled />}
-                  onClick={() => setShowMeanings((prev) => !prev)}
-                />
-              )}
-
             {(currentItem?.last_update || item?.last_update) && isEditing && (
               <Typography.Text type='secondary' style={{ fontSize: 12 }}>
                 Last update: {moment(currentItem?.last_update || item?.last_update).fromNow()}

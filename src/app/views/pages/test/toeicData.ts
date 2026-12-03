@@ -12,7 +12,7 @@ import {
 } from '@/models/toeic.model'
 import { localDb } from '@/services/localDb/db'
 import { toeicApi } from '@/services/firebase/api/toeic.api'
-import { collection, getDocs, query, Timestamp, where } from 'firebase/firestore'
+import { collection, getDocs, limit, query, Timestamp, where } from 'firebase/firestore'
 import { db, dbCollections } from '@/config/firebaseConfig'
 
 const EXAMS_STORAGE_KEY = 'enmory_toeic_exams_v1'
@@ -692,7 +692,7 @@ export const getDeletedRecordIdsSince = async (
   } catch {
     try {
       const fallbackSnap = await getDocs(
-        query(collection(db, dbCollections.deleted_records), where('uid', '==', uid)),
+        query(collection(db, dbCollections.deleted_records), where('uid', '==', uid), limit(200)),
       )
       return fallbackSnap.docs
         .filter((d) => {

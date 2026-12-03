@@ -265,8 +265,13 @@ export const syncService = {
     }
 
     try {
-      const snap = await getDocs(collection(db, dbCollections.toeicExams))
-      const activeCount = snap.docs.filter((d) => !d.data()?.is_deleted).length
+      const [totalSnap, deletedSnap] = await Promise.all([
+        getCountFromServer(collection(db, dbCollections.toeicExams)),
+        getCountFromServer(
+          query(collection(db, dbCollections.toeicExams), where('is_deleted', '==', true)),
+        ),
+      ])
+      const activeCount = Math.max(0, totalSnap.data().count - deletedSnap.data().count)
       serverToeicCountCache.set(uid, { count: activeCount, timestamp: Date.now() })
       return activeCount
     } catch (err) {
@@ -759,6 +764,7 @@ export const syncService = {
             const fallbackQuery = query(
               collection(db, dbCollections.deleted_records),
               where('uid', '==', uid),
+              limit(200),
             )
             const fallbackSnapshot = await getDocs(fallbackQuery)
             deletedDocs = fallbackSnapshot.docs
@@ -1120,23 +1126,62 @@ export const syncService = {
     if (syncSpeakingSets) {
       options?.onProgress?.('Sync: Synchronizing Speaking Set...')
       try {
-        const speakingQuery = query(
-          collection(db, dbCollections.speakingSets),
-          where('uid', '==', uid),
-        )
-        const speakingSnap = await getDocs(speakingQuery)
-        const cloudDocs: ISpeakingSetLocalDoc[] = speakingSnap.docs.map((docSnap) => ({
-          speakingSetId: docSnap.id,
-          ...(docSnap.data() as ISpeakingSetDoc),
-        }))
-        const cloudIdSet = new Set(cloudDocs.map((d) => d.speakingSetId))
+        let usedDelta = false
+        let cloudDocs: ISpeakingSetLocalDoc[] = []
+
+        if (!isFullSync && lastSyncTime > 0) {
+          try {
+            const deltaQuery = query(
+              collection(db, dbCollections.speakingSets),
+              where('uid', '==', uid),
+              where('last_update', '>', lastSyncTime),
+            )
+            const deltaSnap = await getDocs(deltaQuery)
+            cloudDocs = deltaSnap.docs.map((docSnap) => ({
+              speakingSetId: docSnap.id,
+              ...(docSnap.data() as ISpeakingSetDoc),
+            }))
+            usedDelta = true
+          } catch {
+            // Fallback to full user speaking_sets query if composite index (uid, last_update) is missing
+            usedDelta = false
+          }
+        }
+
+        if (!usedDelta) {
+          const speakingQuery = query(
+            collection(db, dbCollections.speakingSets),
+            where('uid', '==', uid),
+          )
+          const speakingSnap = await getDocs(speakingQuery)
+          cloudDocs = speakingSnap.docs.map((docSnap) => ({
+            speakingSetId: docSnap.id,
+            ...(docSnap.data() as ISpeakingSetDoc),
+          }))
+        }
 
         const existingLocal = await localDb.speakingSets.where('uid').equals(uid).toArray()
         const existingMap = new Map(existingLocal.map((d) => [d.speakingSetId, d]))
 
-        const idsToDelete = existingLocal
-          .filter((d) => !cloudIdSet.has(d.speakingSetId))
-          .map((d) => d.speakingSetId)
+        let idsToDelete: string[] = []
+        if (!usedDelta) {
+          const cloudIdSet = new Set(cloudDocs.map((d) => d.speakingSetId))
+          idsToDelete = existingLocal
+            .filter((d) => !cloudIdSet.has(d.speakingSetId))
+            .map((d) => d.speakingSetId)
+        } else {
+          // If local count exceeds cloud count after delta updates, reconcile deletions
+          const serverCount = await this.getServerSpeakingSetCount(uid, true).catch(() => null)
+          if (serverCount !== null && existingLocal.length > serverCount) {
+            const fullSnap = await getDocs(
+              query(collection(db, dbCollections.speakingSets), where('uid', '==', uid)),
+            )
+            const cloudIdSet = new Set(fullSnap.docs.map((d) => d.id))
+            idsToDelete = existingLocal
+              .filter((d) => !cloudIdSet.has(d.speakingSetId))
+              .map((d) => d.speakingSetId)
+          }
+        }
 
         for (const docItem of cloudDocs) {
           const prev = existingMap.get(docItem.speakingSetId)

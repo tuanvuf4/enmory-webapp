@@ -6,7 +6,6 @@ import {
   HeartFilled,
   HeartOutlined,
   ReadOutlined,
-  StarFilled,
   SyncOutlined,
   CheckSquareOutlined,
   AudioOutlined,
@@ -56,15 +55,6 @@ export const getActionMenuItem = (
     {
       key: 'speak',
       label: <ActionItem label='Practice' icon={<AudioOutlined />} />,
-    },
-    {
-      key: '2',
-      label: (
-        <ActionItem
-          label={`${data?.level === 5 ? '0 star' : '5 stars'}`}
-          icon={<StarFilled style={{ color: '#faad14' }} />}
-        />
-      ),
     },
     {
       key: '7',

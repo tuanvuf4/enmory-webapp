@@ -590,7 +590,7 @@ export const Checklist: React.FC = () => {
                             {
                               key: 'speak',
                               icon: <AudioOutlined />,
-                              label: 'Speak',
+                              label: 'Practice',
                               onClick: () => openShadowingModal([item]),
                             },
                             {
@@ -604,9 +604,7 @@ export const Checklist: React.FC = () => {
                                   }}
                                 />
                               ),
-                              label: isItemInSpeakingSet(item.itemId || item.id)
-                                ? 'Remove from Speaking Set'
-                                : 'Add to Speaking Set',
+                              label: 'Speaking',
                               onClick: async () => {
                                 const targetItem = { ...item, id: item.itemId || item.id }
                                 const res = await toggleItemInSpeakingSet(targetItem)

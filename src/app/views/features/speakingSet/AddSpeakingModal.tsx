@@ -132,14 +132,7 @@ export const AddSpeakingModal: React.FC<AddSpeakingModalProps> = ({ open, onClos
   }
 
   return (
-    <Modal
-      open={open}
-      onCancel={onClose}
-      footer={null}
-      title='Add to Speaking Set'
-      width={620}
-      destroyOnClose
-    >
+    <Modal open={open} onCancel={onClose} footer={null} title='Add to Speaking Set' width={620}>
       <Tabs
         activeKey={activeTab}
         onChange={(key) => {

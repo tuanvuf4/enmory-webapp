@@ -77,7 +77,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  flex-wrap: wrap;
 }
 
 .filterSegmented {
@@ -105,11 +104,10 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-shrink: 0;
+  flex-shrink: 1;
 }
 
 .searchInput {
-  width: 170px;
   height: 34px;
   border-radius: 8px;
   font-size: 13px;

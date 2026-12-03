@@ -14,7 +14,6 @@ import {
   Badge,
   Space,
   Alert,
-  Tooltip,
 } from 'antd'
 import {
   DeleteOutlined,
@@ -321,7 +320,7 @@ export const SpeakingSet: React.FC = () => {
             <div className={styles.progressContainer}>
               <div className={styles.progressHeader}>
                 <span className={styles.practicedText}>
-                  <strong>{completed}</strong> / {total} practiced
+                  <strong>{completed}</strong> / {total}
                 </span>
                 <span className={styles.percentText}>{percent}%</span>
               </div>
@@ -349,19 +348,15 @@ export const SpeakingSet: React.FC = () => {
               Add
             </Button>
 
-            <Tooltip title='Đồng bộ dữ liệu Speaking Set'>
-              <Button
-                size='middle'
-                icon={<SyncOutlined spin={isSyncing} />}
-                loading={isSyncing}
-                onClick={() => syncNow('sync', 'speakingSet')}
-              />
-            </Tooltip>
+            <Button
+              size='middle'
+              icon={<SyncOutlined spin={isSyncing} />}
+              loading={isSyncing}
+              onClick={() => syncNow('sync', 'speakingSet')}
+            />
 
             {total > 0 && (
-              <Tooltip title='Practice current list with Shadowing'>
-                <Button size='middle' icon={<AudioOutlined />} onClick={handlePracticeAll} />
-              </Tooltip>
+              <Button size='middle' icon={<AudioOutlined />} onClick={handlePracticeAll} />
             )}
 
             {total > 0 && (
@@ -557,6 +552,7 @@ export const SpeakingSet: React.FC = () => {
                 }}
               >
                 <Button
+                  size='small'
                   className={clsx(selectedType !== 'all' && styles.filterTypeActive)}
                   icon={<FilterOutlined style={{ fontSize: 13 }} />}
                 >
@@ -682,7 +678,20 @@ export const SpeakingSet: React.FC = () => {
                     backgroundColor: token.colorBgContainer,
                     borderColor: entry.isCompleted ? token.colorBorderSecondary : token.colorBorder,
                   }}
-                  onClick={() => openShadowingModal([toShadowingItem(entry)])}
+                  onClick={() => {
+                    if (entry.targetType === 'item') {
+                      openItemModal('view', entry.rawItem || ({ id: entry.targetId } as IItem))
+                    } else if (entry.targetType === 'example') {
+                      const parentItemId = entry.itemId || entry.rawExample?.itemId
+                      if (parentItemId) {
+                        openItemModal('view', { id: parentItemId } as IItem)
+                      } else {
+                        openShadowingModal([toShadowingItem(entry)])
+                      }
+                    } else {
+                      openShadowingModal([toShadowingItem(entry)])
+                    }
+                  }}
                 >
                   <div className={styles.itemHeader}>
                     <div className={styles.itemLeft}>

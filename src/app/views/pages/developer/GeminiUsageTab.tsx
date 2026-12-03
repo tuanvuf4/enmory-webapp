@@ -902,7 +902,6 @@ export const GeminiUsageTab: React.FC = () => {
         open={isLimitsModalOpen}
         onCancel={() => setIsLimitsModalOpen(false)}
         footer={null}
-        destroyOnClose
       >
         <Form
           form={limitForm}

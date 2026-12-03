@@ -24,8 +24,8 @@ import { Level, Tags } from '@/views/components'
 import {
   // BookOutlined,
   CheckOutlined,
-  CheckSquareFilled,
-  CheckSquareOutlined,
+  // CheckSquareFilled,
+  // CheckSquareOutlined,
   ClockCircleOutlined,
   CopyOutlined,
   DownOutlined,
@@ -346,21 +346,21 @@ export const Item: React.FC<IProps> = ({
     })
   }
 
-  const handleToggleChecklist = async (e: React.MouseEvent) => {
-    e.stopPropagation()
-    try {
-      const res = await toggleChecklist(data)
-      message({
-        type: res.isSuccess ? 'success' : 'info',
-        content: res.message,
-      })
-    } catch (error: any) {
-      message({
-        type: 'error',
-        content: error?.message || 'Failed to update checklist',
-      })
-    }
-  }
+  // const handleToggleChecklist = async (e: React.MouseEvent) => {
+  //   e.stopPropagation()
+  //   try {
+  //     const res = await toggleChecklist(data)
+  //     message({
+  //       type: res.isSuccess ? 'success' : 'info',
+  //       content: res.message,
+  //     })
+  //   } catch (error: any) {
+  //     message({
+  //       type: 'error',
+  //       content: error?.message || 'Failed to update checklist',
+  //     })
+  //   }
+  // }
 
   const onRefetchIotd = async (catId: ECategory) => {
     setSpin(true)
@@ -513,7 +513,7 @@ export const Item: React.FC<IProps> = ({
               </Flex>
 
               <Flex align={'center'} justify={'space-between'} gap={token.size / 2}>
-                <Button
+                {/* <Button
                   type='text'
                   size='small'
                   icon={
@@ -524,7 +524,7 @@ export const Item: React.FC<IProps> = ({
                     )
                   }
                   onClick={handleToggleChecklist}
-                />
+                /> */}
 
                 {/* <Button
                   type='text'

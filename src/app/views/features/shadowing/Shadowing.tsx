@@ -14,12 +14,13 @@ import {
   StopOutlined,
   LoadingOutlined,
   SettingOutlined,
-  EditOutlined,
   CheckSquareOutlined,
   RightOutlined,
   LeftOutlined,
   SoundOutlined,
   EyeOutlined,
+  PlusOutlined,
+  DeleteOutlined,
 } from '@ant-design/icons'
 import {
   Button,
@@ -41,7 +42,9 @@ import {
   message,
 } from 'antd'
 import clsx from 'clsx'
-import { useSelector, useChecklist, itemKeys } from '@/core/hooks'
+import { useSelector, useChecklist, useSpeakingSet, itemKeys } from '@/core/hooks'
+import { AddSpeakingModal } from '@/views/features/speakingSet/AddSpeakingModal'
+import { ISpeakingSetItem } from '@/models/speakingSet.model'
 import { localDb, invalidateSearchIndex } from '@/services/localDb'
 import { exampleApi } from '@/services/firebase/api/example.api'
 import { sentenceListeningApi } from '@/services/firebase/api/sentenceListening.api'
@@ -1026,7 +1029,7 @@ const TIPS: string[] = [
   'Shadowing: Chia câu thành các cụm từ có ý nghĩa (thought groups) theo nhịp thở tự nhiên, nghe và nhại lại ngay lập tức theo ngữ điệu người bản xứ.',
 ]
 
-export type TShadowingSourceType = 'sentence' | 'example'
+export type TShadowingSourceType = 'sentence' | 'example' | 'speakingSet'
 
 const getPronunciationSessionKey = (uid?: string, sourceType: TShadowingSourceType = 'sentence') =>
   `pronunciation_practice_session_${uid || 'default'}_${sourceType}`
@@ -1114,9 +1117,10 @@ export const Shadowing: React.FC<ShadowingProps> = ({
     removeItem: removeChecklistItem,
     removeItemByItemId,
   } = useChecklist()
+  const { speakingSet, removeItem: removeSpeakingSetItem } = useSpeakingSet()
 
   const [isTogglingChecklist, setIsTogglingChecklist] = useState<boolean>(false)
-  const [isLoadingEditItem, setIsLoadingEditItem] = useState<boolean>(false)
+  const [isAddSpeakingOpen, setIsAddSpeakingOpen] = useState<boolean>(false)
 
   // Kỹ thuật được kích hoạt qua checkbox (mặc định bật tất cả để người học thấy bức tranh toàn cảnh)
   const [activeTechniques, setActiveTechniques] = useState<IActiveTechniques>(() => {
@@ -1152,10 +1156,31 @@ export const Shadowing: React.FC<ShadowingProps> = ({
   const [sourceType, setSourceType] = useState<TShadowingSourceType>(() => {
     try {
       const saved = localStorage.getItem('shadowing_source_type')
-      if (saved === 'sentence' || saved === 'example') return saved
+      if (saved === 'sentence' || saved === 'example' || saved === 'speakingSet') return saved
     } catch {}
     return 'sentence'
   })
+
+  const activeSpeakingSet = useMemo(
+    () => (speakingSet || []).filter((entry) => !entry.isCompleted),
+    [speakingSet],
+  )
+
+  const speakingSetToExample = useCallback((entry: ISpeakingSetItem): IExample => {
+    return {
+      id: entry.speakingSetId || entry.targetId,
+      origin: entry.origin,
+      translation:
+        entry.translation ||
+        entry.meanings?.[0]?.translation ||
+        entry.meanings?.[0]?.definition ||
+        '',
+      note: entry.note,
+      itemId: entry.targetType === 'item' ? entry.targetId : entry.itemId,
+      itemOrigin: entry.itemOrigin,
+      catId: entry.catId,
+    }
+  }, [])
 
   // Track latest state for safe persistence
   const stateRef = useRef({
@@ -1332,7 +1357,7 @@ export const Shadowing: React.FC<ShadowingProps> = ({
         console.warn('Failed to save pronunciation session:', err)
       }
     },
-    [user?.uid, normalizedItems, sourceType],
+    [user?.uid, normalizedItems, sourceType, activeSpeakingSet, speakingSetToExample],
   )
 
   // Fetch hoặc phục hồi session câu ví dụ / câu mẫu
@@ -1347,6 +1372,20 @@ export const Shadowing: React.FC<ShadowingProps> = ({
 
       if (normalizedItems.length > 0) {
         setExamples(normalizedItems)
+        setCurrentIndex(0)
+        setLoading(false)
+        return
+      }
+
+      if (currentSource === 'speakingSet') {
+        const list = activeSpeakingSet.map(speakingSetToExample)
+        if (forceNew && list.length > 1) {
+          for (let i = list.length - 1; i > 0; i -= 1) {
+            const j = Math.floor(Math.random() * (i + 1))
+            ;[list[i], list[j]] = [list[j], list[i]]
+          }
+        }
+        setExamples(list)
         setCurrentIndex(0)
         setLoading(false)
         return
@@ -1472,7 +1511,7 @@ export const Shadowing: React.FC<ShadowingProps> = ({
         setLoading(false)
       }
     },
-    [user?.uid, normalizedItems, sourceType],
+    [user?.uid, normalizedItems, sourceType, activeSpeakingSet, speakingSetToExample],
   )
 
   const reload = useCallback(() => {
@@ -1505,6 +1544,7 @@ export const Shadowing: React.FC<ShadowingProps> = ({
           options={[
             { label: 'Sentence', value: 'sentence' },
             { label: 'Example', value: 'example' },
+            { label: `Speaking Set (${activeSpeakingSet.length})`, value: 'speakingSet' },
           ]}
         />
       </div>
@@ -1676,82 +1716,8 @@ export const Shadowing: React.FC<ShadowingProps> = ({
     ],
   )
 
-  // Edit sentence/item via ItemModal
-  const handleEditItem = useCallback(
-    async (exampleToEdit?: IExample) => {
-      const example = exampleToEdit || currentExample
-      if (!example) return
-
-      // Stop speech if currently playing
-      handleStop()
-
-      setIsLoadingEditItem(true)
-      try {
-        let targetItem: IItem | null | undefined = null
-
-        // 1. Try finding by itemId directly
-        if (example.itemId) {
-          const res = await itemApi.getItemById(example.itemId)
-          if (res.isSuccess && res.content) {
-            targetItem = res.content
-          }
-        }
-
-        // 2. Fallback: Try finding by itemOrigin or origin in localDb.items
-        if (!targetItem) {
-          const searchOrigins = [example.itemOrigin, example.origin].filter(Boolean) as string[]
-          for (const originStr of searchOrigins) {
-            try {
-              const found = await localDb.items
-                .filter((i) => i.origin?.trim().toLowerCase() === originStr.trim().toLowerCase())
-                .first()
-              if (found?.id) {
-                const res = await itemApi.getItemById(found.id)
-                if (res.isSuccess && res.content) {
-                  targetItem = res.content
-                  break
-                }
-              }
-            } catch (err) {
-              console.warn('Error fetching item by origin fallback:', err)
-            }
-          }
-        }
-
-        // 3. If item exists in Library, open ItemModal in edit mode
-        if (targetItem) {
-          openItemModal('edit', targetItem)
-          return
-        }
-
-        // 4. If item doesn't exist yet, construct a new Sentence item and open in add mode
-        const newSentenceItem: IItem = {
-          ...initItem,
-          origin: example.origin.trim(),
-          catId: ECategory.SENTENCE,
-          level: 1,
-          meanings: [
-            {
-              ...meaningItem,
-              typeId: EType.ALL,
-              translation: example.translation || '',
-              definition: example.translation || '',
-            },
-          ],
-        }
-        openItemModal('add', newSentenceItem)
-      } catch (err: any) {
-        console.error('Error opening item modal for edit:', err)
-        message.error(err?.message || 'Không thể mở modal chỉnh sửa item')
-      } finally {
-        setIsLoadingEditItem(false)
-      }
-    },
-    [currentExample, handleStop, openItemModal],
-  )
-
   // View sentence/item via ItemModal
-  const [, setIsLoadingViewItem] = useState<boolean>(false)
+  const [isLoadingViewItem, setIsLoadingViewItem] = useState<boolean>(false)
 
   const handleViewItem = useCallback(
     async (exampleToView?: IExample) => {
@@ -2086,32 +2052,44 @@ export const Shadowing: React.FC<ShadowingProps> = ({
 
           {currentExample && (
             <Tag
-              color={sourceType === 'example' ? 'purple' : 'blue'}
+              color={
+                sourceType === 'example' ? 'purple' : sourceType === 'speakingSet' ? 'cyan' : 'blue'
+              }
               className={styles.counterBadge}
             >
-              {sourceType === 'example' ? 'Example' : 'Sentence'}
+              {sourceType === 'example'
+                ? 'Example'
+                : sourceType === 'speakingSet'
+                  ? 'Speaking Set'
+                  : 'Sentence'}
             </Tag>
           )}
         </Flex>
 
         <div className={styles.headerRight}>
-          {/* Edit button */}
-          <Button
-            type='text'
-            size='small'
-            loading={isLoadingEditItem}
-            icon={<EditOutlined style={{ fontSize: 16 }} />}
-            onClick={(e) => {
-              e.stopPropagation()
-              handleEditItem()
-            }}
-          />
+          {sourceType === 'speakingSet' && !normalizedItems.length && (
+            <>
+              {currentExample?.id && (
+                <Button
+                  type='text'
+                  size='small'
+                  danger
+                  icon={<DeleteOutlined style={{ fontSize: 16 }} />}
+                  onClick={async (e) => {
+                    e.stopPropagation()
+                    await removeSpeakingSetItem(currentExample.id!)
+                    message.success('Removed from Speaking Set!')
+                  }}
+                />
+              )}
+            </>
+          )}
 
           {/* View button */}
           <Button
             type='text'
             size='small'
-            loading={isLoadingEditItem}
+            loading={isLoadingViewItem}
             icon={<EyeOutlined style={{ fontSize: 16 }} />}
             onClick={(e) => {
               e.stopPropagation()
@@ -2192,10 +2170,25 @@ export const Shadowing: React.FC<ShadowingProps> = ({
       ) : !currentExample ? (
         <Card className={styles.practiceCard}>
           <Flex vertical align='center' gap={12}>
-            <Text type='secondary'>Không tìm thấy câu ví dụ.</Text>
-            <Button icon={<SyncOutlined />} onClick={() => fetchExamples(true)}>
-              Tải lại
-            </Button>
+            <Text type='secondary'>
+              {sourceType === 'speakingSet'
+                ? 'Chưa có câu cần luyện trong Speaking Set.'
+                : 'Không tìm thấy câu ví dụ.'}
+            </Text>
+            <Space>
+              {sourceType === 'speakingSet' && (
+                <Button
+                  type='primary'
+                  icon={<PlusOutlined />}
+                  onClick={() => setIsAddSpeakingOpen(true)}
+                >
+                  Thêm vào Speaking Set
+                </Button>
+              )}
+              <Button icon={<SyncOutlined />} onClick={() => fetchExamples(true)}>
+                Tải lại
+              </Button>
+            </Space>
           </Flex>
         </Card>
       ) : (
@@ -2858,6 +2851,7 @@ export const Shadowing: React.FC<ShadowingProps> = ({
           </Flex>
         </Card>
       )}
+      <AddSpeakingModal open={isAddSpeakingOpen} onClose={() => setIsAddSpeakingOpen(false)} />
     </div>
   )
 }

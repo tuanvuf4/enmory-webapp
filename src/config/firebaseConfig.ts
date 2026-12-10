@@ -17,6 +17,7 @@ export const dbCollections = {
   tracks: 'tracks',
   checklists: 'checklists',
   speakingSets: 'speaking_sets',
+  flashCards: 'flash_cards',
   deleted_records: 'deleted_records',
   dictations: 'dictations',
   toeicExams: 'toeic_exams',

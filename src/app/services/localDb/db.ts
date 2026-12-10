@@ -4,6 +4,7 @@ import { IBlogItem } from '@/models/blog.model'
 import { IToeicAttempt, IToeicExam } from '@/models/toeic.model'
 import { IReadingAttempt, IReadingTest } from '@/services/gemini/geminiReading.service'
 import { ISpeakingSetDoc } from '@/models/speakingSet.model'
+import { IFlashCard } from '@/models/flashCard.model'
 
 export interface ISpeakingSetLocalDoc extends ISpeakingSetDoc {
   speakingSetId: string
@@ -69,6 +70,7 @@ export class EnmoryDatabase extends Dexie {
   readingTests!: Table<IReadingTest, string>
   readingAttempts!: Table<IReadingAttempt, string>
   speakingSets!: Table<ISpeakingSetLocalDoc, string>
+  flashCards!: Table<IFlashCard, string>
 
   constructor() {
     super('EnmoryLocalDB')
@@ -117,6 +119,9 @@ export class EnmoryDatabase extends Dexie {
     this.version(13).stores({
       speakingSets:
         'speakingSetId, uid, targetType, targetId, isCompleted, added_date, last_update',
+    })
+    this.version(14).stores({
+      flashCards: 'id, uid, docId, sourceItemId, isMastered, createdAt, updatedAt',
     })
   }
 }

@@ -16,6 +16,8 @@ import { IItem } from '@/models/item.model'
 import { IBlogItem } from '@/models/blog.model'
 import { mapDocToBlogItem } from '@/services/firebase/api/blog.api'
 import { dictationApi } from '@/services/firebase/api/dictation.api'
+import { flashCardApi } from '@/services/firebase/api/flashCard.api'
+import { IFlashCard } from '@/models/flashCard.model'
 import { invalidateSearchIndex } from './searchEngine'
 import { hydrateItemsWithExamples } from '@/services/firebase/dbIntegration'
 import { syncToeicWithServer } from '@/views/pages/test/toeicData'
@@ -32,6 +34,7 @@ const serverBlogCountCache = new Map<string, { count: number; timestamp: number 
 const serverDictationCountCache = new Map<string, { count: number; timestamp: number }>()
 const serverToeicCountCache = new Map<string, { count: number; timestamp: number }>()
 const serverSpeakingSetCountCache = new Map<string, { count: number; timestamp: number }>()
+const serverFlashCardCountCache = new Map<string, { count: number; timestamp: number }>()
 
 // In-memory cache for detectDataChanges to prevent rapid redundant checks
 let lastDetectionCache: { uid: string; result: IDataChanges; timestamp: number } | null = null
@@ -39,7 +42,7 @@ const DETECTION_CACHE_TTL_MS = 30000 // 30 seconds
 
 export interface IUnsyncedRecord {
   id: string
-  type: 'item' | 'blog' | 'dictation' | 'toeic' | 'reading' | 'speakingSet'
+  type: 'item' | 'blog' | 'dictation' | 'toeic' | 'reading' | 'speakingSet' | 'flashCard'
   title: string
   reason: string
   updatedAt?: number
@@ -102,7 +105,15 @@ export interface IDataChanges {
 }
 
 export type SyncMode = 'sync' | 'full-sync'
-export type SyncType = 'all' | 'item' | 'blog' | 'dictation' | 'toeic' | 'reading' | 'speakingSet'
+export type SyncType =
+  | 'all'
+  | 'item'
+  | 'blog'
+  | 'dictation'
+  | 'toeic'
+  | 'reading'
+  | 'speakingSet'
+  | 'flashCard'
 
 export interface ISyncOptions {
   mode?: SyncMode
@@ -122,11 +133,13 @@ export interface ISyncResult {
   deletedBlogs: number
   updatedDictations: number
   updatedSpeakingSets?: number
+  updatedFlashCards?: number
   totalItems: number
   totalExamples: number
   totalBlogs: number
   totalDictations: number
   totalSpeakingSets?: number
+  totalFlashCards?: number
   timestamp: number
   unsyncedRecords: IUnsyncedRecord[]
   message?: string
@@ -163,6 +176,7 @@ export const syncService = {
       serverDictationCountCache.delete(uid)
       serverToeicCountCache.delete(uid)
       serverSpeakingSetCountCache.delete(uid)
+      serverFlashCardCountCache.delete(uid)
       if (lastDetectionCache?.uid === uid) lastDetectionCache = null
     } else {
       serverItemCountCache.clear()
@@ -170,7 +184,27 @@ export const syncService = {
       serverDictationCountCache.clear()
       serverToeicCountCache.clear()
       serverSpeakingSetCountCache.clear()
+      serverFlashCardCountCache.clear()
       lastDetectionCache = null
+    }
+  },
+
+  async getServerFlashCardCount(uid: string, force = false): Promise<number> {
+    if (!uid) return 0
+    if (!force) {
+      const cached = serverFlashCardCountCache.get(uid)
+      if (cached && Date.now() - cached.timestamp < COUNT_CACHE_TTL_MS) {
+        return cached.count
+      }
+    }
+
+    try {
+      const count = await flashCardApi.getServerFlashCardCount(uid)
+      serverFlashCardCountCache.set(uid, { count, timestamp: Date.now() })
+      return count
+    } catch (err) {
+      console.warn('getServerFlashCardCount failed:', err)
+      return 0
     }
   },
 
@@ -351,6 +385,7 @@ export const syncService = {
         localDb.blogs,
         localDb.listeningHistory,
         localDb.speakingSets,
+        localDb.flashCards,
         localDb.syncMeta,
       ],
       async () => {
@@ -358,6 +393,7 @@ export const syncService = {
         await localDb.blogs.where('uid').equals(uid).delete()
         await localDb.listeningHistory.where('uid').equals(uid).delete()
         await localDb.speakingSets.where('uid').equals(uid).delete()
+        await localDb.flashCards.where('uid').equals(uid).delete()
         await localDb.syncMeta.delete(`${SYNC_META_PREFIX}${uid}`)
         await localDb.syncMeta.delete(`${UNSYNCED_META_PREFIX}${uid}`)
       },
@@ -367,6 +403,7 @@ export const syncService = {
     invalidateSearchIndex()
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('enmory:dictation-updated'))
+      window.dispatchEvent(new CustomEvent('enmory:flashcard-updated'))
     }
   },
 
@@ -451,6 +488,7 @@ export const syncService = {
     const syncToeic = targetType === 'all' || targetType === 'toeic'
     const syncReading = targetType === 'all' || targetType === 'reading'
     const syncSpeakingSets = targetType === 'all' || targetType === 'speakingSet'
+    const syncFlashCards = targetType === 'all' || targetType === 'flashCard'
     const now = Date.now()
 
     let updatedItems = 0
@@ -458,6 +496,7 @@ export const syncService = {
     let updatedExamples = 0
     let updatedDictations = 0
     let updatedSpeakingSets = 0
+    let updatedFlashCards = 0
     const unsyncedRecords: IUnsyncedRecord[] = []
 
     // ==========================================
@@ -1078,6 +1117,108 @@ export const syncService = {
     }
 
     // ==========================================
+    // 3B. SYNC FLASH CARDS
+    // ==========================================
+    if (syncFlashCards) {
+      options?.onProgress?.('Sync: Synchronizing flash cards...')
+      try {
+        // Step 0: Assign current uid to any unassigned local flash cards
+        const unassigned = await localDb.flashCards.filter((card) => !card.uid).toArray()
+        if (unassigned.length > 0) {
+          await Promise.all(unassigned.map((card) => localDb.flashCards.update(card.id, { uid })))
+        }
+
+        // Step 1: Upload unuploaded local flash cards (without docId)
+        const unuploaded = await localDb.flashCards
+          .where('uid')
+          .equals(uid)
+          .filter((card) => !card.docId)
+          .toArray()
+
+        if (unuploaded.length > 0) {
+          options?.onProgress?.(
+            `Sync: Uploading ${unuploaded.length} local flash card(s) to cloud...`,
+          )
+          const uploadedMap = await flashCardApi.batchUploadFlashCards(unuploaded)
+          for (const [localId, docId] of uploadedMap.entries()) {
+            await localDb.flashCards.update(localId, { docId })
+          }
+          updatedFlashCards += uploadedMap.size
+        }
+
+        // Step 2: Download flash cards from Firestore
+        const localCountBefore = await localDb.flashCards.where('uid').equals(uid).count()
+        const shouldFetchAll =
+          isFullSync || targetType === 'flashCard' || !lastSyncTime || localCountBefore === 0
+
+        const since = shouldFetchAll ? undefined : lastSyncTime
+        options?.onProgress?.(
+          shouldFetchAll
+            ? 'Full Sync: Fetching all flash cards from cloud...'
+            : 'Sync: Checking for updated flash cards from cloud...',
+        )
+        const cloudCards = await flashCardApi.getFlashCards(uid, since)
+
+        if (cloudCards.length > 0) {
+          if (isFullSync && targetType === 'flashCard') {
+            await localDb.flashCards.where('uid').equals(uid).delete()
+            const toInsert: IFlashCard[] = cloudCards.map((cc) => ({
+              ...cc,
+              uid,
+            }))
+            await localDb.flashCards.bulkPut(toInsert)
+            updatedFlashCards = toInsert.length
+          } else {
+            const localCards = await localDb.flashCards.where('uid').equals(uid).toArray()
+            const localByDocId = new Map<string, IFlashCard>()
+            const localById = new Map<string, IFlashCard>()
+            for (const lc of localCards) {
+              if (lc.docId) localByDocId.set(lc.docId, lc)
+              localById.set(lc.id, lc)
+            }
+
+            const toPut: IFlashCard[] = []
+            for (const cc of cloudCards) {
+              const existing = (cc.docId && localByDocId.get(cc.docId)) || localById.get(cc.id)
+              if (existing) {
+                if ((cc.updatedAt || 0) > (existing.updatedAt || 0)) {
+                  toPut.push({
+                    ...cc,
+                    id: existing.id,
+                    uid,
+                  })
+                }
+              } else {
+                toPut.push({
+                  ...cc,
+                  uid,
+                })
+              }
+            }
+
+            if (toPut.length > 0) {
+              await localDb.flashCards.bulkPut(toPut)
+              updatedFlashCards += toPut.length
+            }
+          }
+        }
+
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('enmory:flashcard-updated'))
+        }
+      } catch (fcErr: any) {
+        console.warn('Failed to sync flash cards:', fcErr)
+        unsyncedRecords.push({
+          id: 'flashcard_sync',
+          type: 'flashCard',
+          title: 'Flash Card Sync',
+          reason: fcErr?.message || 'Failed to sync flash cards',
+          updatedAt: Date.now(),
+        })
+      }
+    }
+
+    // ==========================================
     // 4. SYNC TOEIC EXAMS & USER ATTEMPTS
     // ==========================================
     if (syncToeic) {
@@ -1237,6 +1378,7 @@ export const syncService = {
     if (syncBlogs) serverBlogCountCache.delete(uid)
     if (syncDictations) serverDictationCountCache.delete(uid)
     if (syncSpeakingSets) serverSpeakingSetCountCache.delete(uid)
+    if (syncFlashCards) serverFlashCardCountCache.delete(uid)
     lastDetectionCache = null
     if (targetType === 'all') this.clearCountCache(uid)
 
@@ -1244,6 +1386,7 @@ export const syncService = {
     const totalBlogs = await localDb.blogs.where('uid').equals(uid).count()
     const totalDictations = await localDb.listeningHistory.where('uid').equals(uid).count()
     const totalSpeakingSets = await localDb.speakingSets.where('uid').equals(uid).count()
+    const totalFlashCards = await localDb.flashCards.where('uid').equals(uid).count()
 
     const allLocalItems = await localDb.items.where('uid').equals(uid).toArray()
     const totalExamples = allLocalItems.reduce(
@@ -1264,11 +1407,13 @@ export const syncService = {
       deletedBlogs: blogIdsToDelete.length,
       updatedDictations,
       updatedSpeakingSets,
+      updatedFlashCards,
       totalItems,
       totalExamples,
       totalBlogs,
       totalDictations,
       totalSpeakingSets,
+      totalFlashCards,
       timestamp: now,
       unsyncedRecords,
     }

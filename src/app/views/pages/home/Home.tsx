@@ -1,6 +1,5 @@
 import appStyle from '@/style/appStyle.module.scss'
 import { useItem, usePrefetchAllIotd, useSelector } from '@/core/hooks'
-import { SpeakingSet } from '@/views/features/speakingSet'
 import { StudySet } from '@/views/features/studySet/StudySet'
 import { Checklist } from '@/views/features/checklist'
 import { Widget } from '@/views/features/widget/Widget'
@@ -9,7 +8,7 @@ import { Item } from '@/views/features/item/Item'
 
 import { IIotdDoc } from '@/models/item.model'
 import { Link } from 'react-router-dom'
-import { Dictation, Shadowing } from '@/views/features'
+import { Dictation, FlashCard, Shadowing } from '@/views/features'
 
 interface IIotdItemCardProps {
   iotd?: IIotdDoc | null
@@ -76,8 +75,8 @@ const Home = () => {
                   <Dictation />
                 </Widget>
 
-                <Widget title={'Shadowing'}>
-                  <Shadowing />
+                <Widget title={'Flash Card'}>
+                  <FlashCard />
                 </Widget>
               </Space>
             </Col>
@@ -88,8 +87,8 @@ const Home = () => {
                   <StudySet />
                 </Widget>
 
-                <Widget title={'Speaking Set'}>
-                  <SpeakingSet />
+                <Widget title={'Shadowing'}>
+                  <Shadowing />
                 </Widget>
               </Space>
             </Col>

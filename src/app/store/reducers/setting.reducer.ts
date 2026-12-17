@@ -25,7 +25,7 @@ export const initialState: ISettingState = {
   viewMode: EViewMode.GRID,
   viewPort: EViewPort.XS,
   trackIndex: 0,
-  themeMode: 'light',
+  themeMode: 'dark',
   categories: [],
   tags: [],
   types: [],

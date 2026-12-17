@@ -107,7 +107,7 @@ export const SummaryStats: React.FC<IProps> = ({ onRefreshReady }) => {
           sm={12}
           md={8}
           lg={item.badge ? 5 : 4}
-          xl={item.badge ? 5 : 4}
+          xl={item.badge ? 5 : 5}
           key={index}
           style={{ flexGrow: 1 }}
         >

@@ -1,13 +1,11 @@
-import appStyle from '@/style/appStyle.module.scss'
-import { UserOutlined, LockOutlined } from '@ant-design/icons'
+import { GoogleOutlined, LockOutlined, UserOutlined } from '@ant-design/icons'
+import { Button, Divider, Input, Space, theme } from 'antd'
+import { Controller, useForm } from 'react-hook-form'
+import { Link } from 'react-router-dom'
 import { appConfig, EAppType } from '@/config/appConfig'
 import { useFirebaseAuth } from '@/core/hooks'
 import { ILogin, IUser } from '@/models/user.model'
-import { theme, Space, Row, Col, Input, Button } from 'antd'
-import { useForm, Controller } from 'react-hook-form'
-import { Link } from 'react-router-dom'
-
-import logo from '@/assets/img/logo.png'
+import appStyle from '@/style/appStyle.module.scss'
 
 interface Login {
   onLoginSuccess?: (uid: IUser) => void
@@ -18,7 +16,7 @@ export const LoginForm: React.FC<Login> = ({ onLoginSuccess, showBanner = true }
   const { token } = theme.useToken()
 
   const { loginWithEmail, loginWithGoogle, isLoading, authError, errorMsg } = useFirebaseAuth({
-    onLoginSuccess: onLoginSuccess,
+    onLoginSuccess,
   })
 
   const { control, handleSubmit } = useForm<ILogin>({
@@ -39,161 +37,189 @@ export const LoginForm: React.FC<Login> = ({ onLoginSuccess, showBanner = true }
   return (
     <div
       style={{
-        width: 400,
+        width: 440,
         maxWidth: '100%',
-        margin: '0 auto',
-        background: token.colorBgBase,
-        boxShadow: '0 0 35px',
+        margin: '24px auto',
+        padding: '32px 28px',
+        borderRadius: 24,
+        background: token.colorBgWidget,
+        border: `1px solid ${token.colorBorder}`,
+        backdropFilter: 'blur(24px)',
+        WebkitBackdropFilter: 'blur(24px)',
+        boxShadow: '0 20px 60px rgba(0, 0, 0, 0.25)',
       }}
     >
       {showBanner && (
-        <div
-          style={{
-            textAlign: 'center',
-            padding: token.size * 3,
-            background: token.colorBgElevated,
-            color: token.colorTextBase,
-          }}
-        >
-          <img src={logo} alt='' style={{ width: 120 }} />
-          <h2
+        <div style={{ textAlign: 'center', marginBottom: 24 }}>
+          <div
             style={{
-              fontSize: token.fontSize * 2.5,
-              fontWeight: 'bold',
-              margin: `${token.size}px 0`,
+              width: 52,
+              height: 52,
+              margin: '0 auto 14px',
+              borderRadius: 16,
+              background: 'linear-gradient(135deg, #4f46e5 0%, #6366f1 100%)',
+              boxShadow: '0 8px 24px rgba(99, 102, 241, 0.45)',
+              color: '#ffffff',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: 24,
+              fontWeight: 800,
             }}
           >
-            Welcome to Enmory!
+            E
+          </div>
+          <div
+            style={{
+              fontSize: 11,
+              fontWeight: 700,
+              letterSpacing: '0.1em',
+              textTransform: 'uppercase',
+              color: token.colorPrimary,
+              marginBottom: 6,
+            }}
+          >
+            ENMORY MASTER CLASS
+          </div>
+          <h2
+            style={{
+              fontSize: 26,
+              fontWeight: 800,
+              margin: '0 0 6px',
+              color: token.colorTextHeading,
+              lineHeight: 1.25,
+            }}
+          >
+            Welcome Back
           </h2>
+          <p style={{ margin: 0, fontSize: 13.5, color: token.colorTextSecondary }}>
+            Sign in to continue your vocabulary &amp; fluency journey
+          </p>
         </div>
       )}
 
-      <div style={{ padding: `${token.size * 2}px ${token.size * 2}px ${token.size * 4}px` }}>
-        <form onSubmit={handleSubmit(onSubmit)}>
-          <Space direction='vertical' size={[token.size, token.size]} className={appStyle.full}>
-            <Row align={'middle'}>
-              <Col span={24}>
-                <label htmlFor=''></label>
-                <Controller
-                  control={control}
-                  name={`email`}
-                  render={({ field: { onChange, value } }) => (
-                    <Input
-                      prefix={<UserOutlined />}
-                      value={value}
-                      onChange={onChange}
-                      placeholder='Username or Email'
-                      type='text'
-                    />
-                  )}
+      <form onSubmit={handleSubmit(onSubmit)}>
+        <Space direction='vertical' size={14} className={appStyle.full}>
+          <div>
+            <label
+              style={{
+                display: 'block',
+                fontSize: 12,
+                fontWeight: 700,
+                letterSpacing: '0.04em',
+                textTransform: 'uppercase',
+                color: token.colorTextSecondary,
+                marginBottom: 6,
+              }}
+            >
+              Email or Username
+            </label>
+            <Controller
+              control={control}
+              name='email'
+              render={({ field: { onChange, value } }) => (
+                <Input
+                  size='large'
+                  prefix={<UserOutlined style={{ color: token.colorTextSecondary }} />}
+                  value={value}
+                  onChange={onChange}
+                  placeholder='name@example.com'
+                  type='text'
                 />
-              </Col>
-            </Row>
+              )}
+            />
+          </div>
 
-            <Row align={'middle'}>
-              <Col span={24}>
-                <Controller
-                  control={control}
-                  name={`password`}
-                  render={({ field: { onChange, value } }) => (
-                    <Input.Password
-                      prefix={<LockOutlined />}
-                      value={value}
-                      onChange={onChange}
-                      placeholder='Password'
-                    />
-                  )}
+          <div>
+            <label
+              style={{
+                display: 'block',
+                fontSize: 12,
+                fontWeight: 700,
+                letterSpacing: '0.04em',
+                textTransform: 'uppercase',
+                color: token.colorTextSecondary,
+                marginBottom: 6,
+              }}
+            >
+              Password
+            </label>
+            <Controller
+              control={control}
+              name='password'
+              render={({ field: { onChange, value } }) => (
+                <Input.Password
+                  size='large'
+                  prefix={<LockOutlined style={{ color: token.colorTextSecondary }} />}
+                  value={value}
+                  onChange={onChange}
+                  placeholder='Enter your password'
                 />
-              </Col>
-            </Row>
+              )}
+            />
+          </div>
 
-            {errorMsg && <p style={{ color: token.colorError, textAlign: 'center' }}>{errorMsg}</p>}
+          {(errorMsg || authError) && (
+            <div
+              style={{
+                color: token.colorError,
+                fontSize: 13,
+                textAlign: 'center',
+                padding: '8px 12px',
+                borderRadius: 12,
+                background: 'rgba(239, 68, 68, 0.1)',
+                border: '1px solid rgba(239, 68, 68, 0.25)',
+              }}
+            >
+              {errorMsg || authError}
+            </div>
+          )}
 
-            {authError && !errorMsg && (
-              <p style={{ color: token.colorError, textAlign: 'center' }}>{authError}</p>
-            )}
+          <Button
+            className={appStyle.full}
+            type='primary'
+            size='large'
+            shape='round'
+            htmlType='submit'
+            loading={isLoading}
+            style={{
+              height: 44,
+              fontWeight: 700,
+              marginTop: 4,
+              background: 'linear-gradient(135deg, #4f46e5 0%, #6366f1 100%)',
+              border: 'none',
+              boxShadow: '0 6px 20px rgba(99, 102, 241, 0.35)',
+            }}
+          >
+            {isLoading ? 'Signing in...' : 'Sign In'}
+          </Button>
 
-            <Row justify={'center'}>
-              <Col span={24}>
-                <div style={{ textAlign: 'center', margin: `${token.size}px 0` }}>
-                  <Button
-                    className={appStyle.full}
-                    type='primary'
-                    htmlType='submit'
-                    loading={isLoading}
-                    style={{
-                      borderRadius: 0,
-                      letterSpacing: '1px',
-                      fontWeight: 'bold',
-                      textTransform: 'uppercase',
-                    }}
-                  >
-                    {isLoading ? 'Logging in...' : 'Login'}
-                  </Button>
-                </div>
-              </Col>
-            </Row>
+          <Divider style={{ margin: '8px 0', borderColor: token.colorBorder }}>
+            <span style={{ fontSize: 12, color: token.colorTextSecondary }}>Or continue with</span>
+          </Divider>
 
-            {appConfig.appType !== EAppType.EXTENSION && (
-              <Row justify={'center'}>
-                <Col span={24}>
-                  <div className={'text-center'}>
-                    <p>
-                      Don't have a account? <Link to={'/register'}></Link>
-                    </p>
-                  </div>
-                </Col>
-              </Row>
-            )}
+          <Button
+            size='large'
+            shape='round'
+            icon={<GoogleOutlined />}
+            className={appStyle.full}
+            onClick={handleGoogleLogin}
+            loading={isLoading}
+            style={{ height: 44, fontWeight: 600 }}
+          >
+            Continue with Google
+          </Button>
 
-            {/* Google Login Section */}
-            <Row justify={'center'}>
-              <Col span={24}>
-                <div
-                  style={{
-                    position: 'relative',
-                    textAlign: 'center',
-                    color: token.colorTextSecondary,
-                    margin: `${token.size}px 0`,
-                  }}
-                >
-                  <div
-                    style={{
-                      position: 'absolute',
-                      width: '100%',
-                      height: 1,
-                      top: '50%',
-                      left: 0,
-                      background: token.colorPrimary,
-                      zIndex: 998,
-                    }}
-                  />
-                  <h3
-                    style={{
-                      position: 'relative',
-                      display: 'inline-block',
-                      padding: `0 ${token.size * 2}px`,
-                      background: token.colorBgBase,
-                      margin: 0,
-                      zIndex: 999,
-                    }}
-                  >
-                    Or continue with
-                  </h3>
-                </div>
-              </Col>
-            </Row>
-
-            <Row justify={'center'}>
-              <Col span={24}>
-                <Button variant={'outlined'} className={appStyle.full} onClick={handleGoogleLogin}>
-                  Google
-                </Button>
-              </Col>
-            </Row>
-          </Space>
-        </form>
-      </div>
+          {appConfig.appType !== EAppType.EXTENSION && (
+            <div style={{ textAlign: 'center', marginTop: 6, fontSize: 13.5 }}>
+              <span style={{ color: token.colorTextSecondary }}>Don&apos;t have an account? </span>
+              <Link to='/register' style={{ fontWeight: 700 }}>
+                Create account
+              </Link>
+            </div>
+          )}
+        </Space>
+      </form>
     </div>
   )
 }

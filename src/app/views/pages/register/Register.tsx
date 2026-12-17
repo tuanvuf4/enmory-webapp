@@ -1,15 +1,7 @@
-import classNames from 'clsx'
-import appStyle from '@/style/appStyle.module.scss'
-import { RegisterForm } from '@/views/features/registerForm/RegisterForm'
+import { AuthLanding } from '@/views/features/authLanding/AuthLanding'
 
 const Register = () => {
-  return (
-    <div className={appStyle.container}>
-      <div className={classNames(appStyle.bodyContent)}>
-        <RegisterForm />
-      </div>
-    </div>
-  )
+  return <AuthLanding initialTab='register' />
 }
 
 export default Register

@@ -1,9 +1,11 @@
 import { useEffect, useRef } from 'react'
 import { Layout } from 'antd'
+import { useSelector } from '@/core/hooks'
 import { PlayerDock } from '../player/PlayerDock'
 
 export const AppFooter = () => {
   const footerRef = useRef<HTMLDivElement>(null)
+  const { isAuth } = useSelector((state) => state.auth)
 
   useEffect(() => {
     const el = footerRef.current
@@ -15,7 +17,6 @@ export const AppFooter = () => {
     }
 
     updateHeight()
-
     const observer = new ResizeObserver(updateHeight)
     observer.observe(el)
 
@@ -26,10 +27,8 @@ export const AppFooter = () => {
   }, [])
 
   return (
-    <Layout.Footer className='sticky bottom-0 w-full !p-0 italic' style={{ zIndex: 999 }}>
-      <div ref={footerRef}>
-        <PlayerDock />
-      </div>
+    <Layout.Footer className='sticky bottom-0 w-full !py-0 !px-4' style={{ zIndex: 999 }}>
+      <div ref={footerRef}>{isAuth && <PlayerDock />}</div>
     </Layout.Footer>
   )
 }

@@ -51,6 +51,7 @@ import styles from './item.module.scss'
 interface IProps {
   action?: boolean
   reload?: boolean
+  compact?: boolean
   data: IItem
   onDeleteSuccess?: () => void
   onEditSuccess?: (data?: IItem) => void
@@ -81,6 +82,7 @@ const getCategoryColor = (catId?: ECategory): string => {
 export const Item: React.FC<IProps> = ({
   action = true,
   reload = false,
+  compact = false,
   data,
   onDeleteSuccess,
   onEditSuccess,
@@ -441,6 +443,137 @@ export const Item: React.FC<IProps> = ({
         }
       },
     })
+  }
+
+  const primaryMeaning = useMemo(() => {
+    const meanings = data?.meanings || []
+    return meanings.find((m) => m.common) || meanings[0]
+  }, [data?.meanings])
+
+  const stripHtml = (html?: string) => {
+    if (!html) return ''
+    return html
+      .replace(/<[^>]*>?/gm, '')
+      .replace(/&nbsp;/g, ' ')
+      .trim()
+  }
+
+  if (compact) {
+    const defText = stripHtml(primaryMeaning?.definition)
+    const transText = stripHtml(primaryMeaning?.translation)
+    const catLabel = data?.catId ? getCategory(data.catId) : ''
+
+    return (
+      <div
+        onClick={() => openItemModal('view', data)}
+        role='button'
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            openItemModal('view', data)
+          }
+        }}
+        style={{
+          padding: '12px 14px',
+          borderRadius: 16,
+          background: token.colorFillTertiary,
+          border: `1px solid ${token.colorBorder}`,
+          cursor: 'pointer',
+          transition: 'all 0.2s ease',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 8,
+            marginBottom: defText || transText ? 4 : 0,
+          }}
+        >
+          <span
+            style={{
+              fontSize: 15,
+              fontWeight: 700,
+              color: token.colorTextHeading,
+              lineHeight: 1.3,
+              wordBreak: 'break-word',
+              flex: 1,
+              minWidth: 0,
+            }}
+          >
+            {data.origin}
+          </span>
+
+          <div
+            style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {catLabel && (
+              <Tag
+                color={getCategoryColor(data.catId)}
+                style={{
+                  margin: 0,
+                  borderRadius: 9999,
+                  fontSize: 10.5,
+                  fontWeight: 700,
+                  letterSpacing: '0.04em',
+                  textTransform: 'uppercase',
+                  lineHeight: '18px',
+                }}
+              >
+                {catLabel}
+              </Tag>
+            )}
+            {reload && (
+              <Tooltip title='Reload'>
+                <Button
+                  type='text'
+                  size='small'
+                  icon={<ReloadOutlined spin={spin} style={{ fontSize: 13 }} />}
+                  onClick={() => onRefetchIotd(data.catId as ECategory)}
+                />
+              </Tooltip>
+            )}
+          </div>
+        </div>
+
+        {defText && (
+          <div
+            style={{
+              fontSize: 12.5,
+              lineHeight: 1.45,
+              color: token.colorTextSecondary,
+              display: '-webkit-box',
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: 'vertical',
+              overflow: 'hidden',
+            }}
+          >
+            {defText}
+          </div>
+        )}
+
+        {transText && (
+          <div
+            style={{
+              fontSize: 12.5,
+              lineHeight: 1.45,
+              color: token.colorText,
+              marginTop: defText ? 2 : 0,
+              fontWeight: 500,
+              display: '-webkit-box',
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: 'vertical',
+              overflow: 'hidden',
+            }}
+          >
+            {transText}
+          </div>
+        )}
+      </div>
+    )
   }
 
   return (

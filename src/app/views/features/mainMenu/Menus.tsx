@@ -143,7 +143,7 @@ export const keyPaths = [
   },
   {
     key: '6',
-    path: '/statistic',
+    path: '/statistics',
   },
   {
     key: '7',

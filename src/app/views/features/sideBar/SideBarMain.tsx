@@ -1,255 +1,223 @@
-import React from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import logo from '@/assets/img/logo.png'
-import { MainMenu } from '../mainMenu/MainMenu'
-import { useSelector, useDispatch } from '@/core/hooks'
-import { settingAction } from '@/store/reducers/setting.reducer'
-import { signOutUser } from '@/store/reducers/auth.reducer'
-import { Avatar, Button, Divider, Flex, Tooltip, Typography, theme } from 'antd'
+import React, { useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Avatar, Tooltip, theme } from 'antd'
 import {
-  SyncOutlined,
-  SunOutlined,
+  AudioOutlined,
+  BookOutlined,
+  CrownOutlined,
+  CustomerServiceOutlined,
+  FileTextOutlined,
+  HomeOutlined,
+  InfoCircleOutlined,
+  LoginOutlined,
   MoonOutlined,
-  CheckCircleOutlined,
-  LogoutOutlined,
+  ReadOutlined,
+  RetweetOutlined,
+  SoundOutlined,
+  SunOutlined,
+  SyncOutlined,
+  UserAddOutlined,
   UserOutlined,
 } from '@ant-design/icons'
+import { useDispatch, useSelector } from '@/core/hooks'
+import { settingAction } from '@/store/reducers/setting.reducer'
 import { useManualSync } from '@/services/localDb'
-import moment from 'moment'
-import { GeminiSidebarWidget } from './GeminiSidebarWidget'
+import { UserProfileModal } from '@/views/features/modals/userProfileModal/UserProfileModal'
+
+interface NavItem {
+  key: string
+  path: string
+  label: string
+  icon: React.ReactNode
+}
 
 export const SideBarMain: React.FC = () => {
-  const { isSidebarOpened, drawer, themeMode } = useSelector((state) => state.setting)
+  const { themeMode } = useSelector((state) => state.setting)
   const { isAuth, user } = useSelector((state) => state.auth)
   const dispatch = useDispatch()
   const navigate = useNavigate()
+  const location = useLocation()
   const { token } = theme.useToken()
+  const { isSyncing, syncNow } = useManualSync()
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false)
 
-  const { isSyncing, lastSyncTime, syncNow } = useManualSync()
+  const navItems: NavItem[] = isAuth
+    ? [
+        { key: 'home', path: '/', label: 'Study Set', icon: <HomeOutlined /> },
+        { key: 'flashcard', path: '/flashcard', label: 'Flashcards', icon: <RetweetOutlined /> },
+        { key: 'shadowing', path: '/shadowing', label: 'Shadowing', icon: <AudioOutlined /> },
+        { key: 'dictation', path: '/dictation', label: 'Dictation', icon: <SoundOutlined /> },
+        { key: 'library', path: '/library', label: 'Library', icon: <BookOutlined /> },
+        {
+          key: 'listening',
+          path: '/listening',
+          label: 'Listening',
+          icon: <CustomerServiceOutlined />,
+        },
+        { key: 'reading', path: '/reading', label: 'Reading', icon: <FileTextOutlined /> },
+        { key: 'test', path: '/test', label: 'Exam Center', icon: <CrownOutlined /> },
+        { key: 'blog', path: '/blog', label: 'Articles', icon: <ReadOutlined /> },
+      ]
+    : [
+        { key: 'login', path: '/login', label: 'Login', icon: <LoginOutlined /> },
+        { key: 'register', path: '/register', label: 'Register', icon: <UserAddOutlined /> },
+        { key: 'about', path: '/about', label: 'About', icon: <InfoCircleOutlined /> },
+      ]
 
-  const isCollapsed = !drawer && !isSidebarOpened
-
-  const handleLogout = async () => {
-    await dispatch(signOutUser())
-    navigate('/login')
+  const isActivePath = (path: string) => {
+    if (path === '/') return location.pathname === '/'
+    return location.pathname.startsWith(path)
   }
 
-  // Lấy chữ cái đầu từ displayName hoặc email để làm avatar fallback
   const avatarChar = user?.displayName
     ? user.displayName.charAt(0).toUpperCase()
     : user?.email
       ? user.email.charAt(0).toUpperCase()
-      : 'U'
+      : 'E'
 
   return (
-    <div
-      className='h-full flex flex-col overflow-hidden'
-      style={{ paddingTop: 8, paddingBottom: 8 }}
-    >
-      {/* ── Logo Section ── */}
-      <Link
-        to={'/'}
-        className='flex items-center no-underline'
-        style={{
-          padding: isCollapsed ? '12px 0' : '12px 20px',
-          justifyContent: isCollapsed ? 'center' : 'flex-start',
-          marginBottom: 4,
-          transition: 'padding 0.2s ease',
-        }}
-      >
-        <div
+    <div className='w-full h-full flex flex-row lg:flex-col items-center justify-between gap-2'>
+      {/* Brand Badge */}
+      <Tooltip title='Enmory Master Class' placement='right'>
+        <Link
+          to={isAuth ? '/' : '/login'}
+          className='flex items-center justify-center shrink-0 no-underline'
           style={{
-            width: 36,
-            height: 36,
-            borderRadius: 10,
-            overflow: 'hidden',
-            flexShrink: 0,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: token.colorBgContainer,
-            boxShadow: `0 1px 4px ${token.colorBorder}`,
+            width: 42,
+            height: 42,
+            borderRadius: 14,
+            background: 'linear-gradient(135deg, #4f46e5 0%, #6366f1 100%)',
+            boxShadow: '0 4px 16px rgba(99, 102, 241, 0.45)',
+            color: '#ffffff',
+            fontWeight: 800,
+            fontSize: 20,
+            letterSpacing: '-0.5px',
           }}
         >
-          <img src={logo} alt='Enmory' style={{ width: 28, height: 28, objectFit: 'contain' }} />
-        </div>
+          E
+        </Link>
+      </Tooltip>
 
-        {!isCollapsed && (
-          <Typography.Text
-            strong
-            style={{
-              fontSize: 18,
-              marginLeft: 10,
-              letterSpacing: '-0.3px',
-              color: token.colorText,
-              fontStyle: 'italic',
-            }}
-          >
-            Enmory
-          </Typography.Text>
-        )}
-      </Link>
-
-      {/* ── Navigation Menu ── */}
-      <div className='flex-1 overflow-y-auto' style={{ overflowX: 'hidden' }}>
-        <MainMenu direction='vertical' />
-      </div>
-
-      {/* ── Bottom Actions ── */}
-      <div style={{ padding: isCollapsed ? '8px 6px' : '8px 12px' }}>
-        <Flex vertical gap={6} align={isCollapsed ? 'center' : 'stretch'}>
-          {/* Sync Button */}
-          {isAuth && (
-            <Tooltip
-              title={isCollapsed ? (isSyncing ? 'Syncing...' : 'Sync data') : ''}
-              placement='right'
-            >
-              <Button
-                type='text'
-                icon={
-                  isSyncing ? (
-                    <SyncOutlined spin style={{ color: token.colorPrimary }} />
-                  ) : lastSyncTime ? (
-                    <CheckCircleOutlined style={{ color: token.colorSuccess }} />
-                  ) : (
-                    <SyncOutlined style={{ color: token.colorPrimary }} />
-                  )
-                }
-                onClick={() => syncNow(false)}
-                loading={isSyncing}
+      {/* Navigation Icons: vertical rail on desktop, single row on tablet, compact grid on mobile */}
+      <div className='flex-1 min-w-0 flex flex-wrap lg:flex-col items-center justify-center lg:justify-start gap-1.5 lg:gap-2 lg:overflow-y-auto lg:py-2'>
+        {navItems.map((item) => {
+          const active = isActivePath(item.path)
+          return (
+            <Tooltip key={item.key} title={item.label} placement='right'>
+              <button
+                type='button'
+                aria-label={item.label}
+                onClick={() => navigate(item.path)}
                 style={{
-                  width: '100%',
-                  justifyContent: isCollapsed ? 'center' : 'flex-start',
-                  borderRadius: token.borderRadiusLG,
-                  height: 36,
-                  paddingInline: isCollapsed ? 0 : 12,
-                  color: token.colorTextSecondary,
-                  fontWeight: 400,
+                  width: 40,
+                  height: 40,
+                  borderRadius: 12,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: 17,
+                  cursor: 'pointer',
+                  transition: 'all 0.2s ease',
+                  border: active ? '1px solid rgba(99, 102, 241, 0.45)' : '1px solid transparent',
+                  background: active ? 'rgba(99, 102, 241, 0.2)' : 'transparent',
+                  color: active ? token.colorPrimary : token.colorTextSecondary,
                 }}
               >
-                {!isCollapsed && (
-                  <Flex vertical gap={0} align='flex-start' style={{ lineHeight: 1.2 }}>
-                    <span style={{ fontSize: 13 }}>{isSyncing ? 'Syncing...' : 'Sync Data'}</span>
-                    {lastSyncTime && (
-                      <span style={{ fontSize: 10, color: token.colorTextQuaternary }}>
-                        {moment(lastSyncTime).fromNow()}
-                      </span>
-                    )}
-                  </Flex>
-                )}
-              </Button>
+                {item.icon}
+              </button>
             </Tooltip>
-          )}
+          )
+        })}
+      </div>
 
-          {/* Theme Toggle */}
-          <Tooltip
-            title={isCollapsed ? (themeMode === 'dark' ? 'Light mode' : 'Dark mode') : ''}
-            placement='right'
-          >
-            <Button
-              type='text'
-              icon={
-                themeMode === 'dark' ? (
-                  <SunOutlined style={{ color: token.colorWarning, fontSize: 15 }} />
-                ) : (
-                  <MoonOutlined style={{ color: token.colorPrimary, fontSize: 15 }} />
-                )
-              }
-              onClick={() => dispatch(settingAction.toggleTheme())}
+      {/* Bottom / Right Utilities */}
+      <div className='flex flex-row lg:flex-col items-center gap-1.5 shrink-0'>
+        {isAuth && (
+          <Tooltip title='Sync with Cloud' placement='right'>
+            <button
+              type='button'
+              aria-label='Sync with Cloud'
+              onClick={() => syncNow()}
+              disabled={isSyncing}
               style={{
-                width: '100%',
-                justifyContent: isCollapsed ? 'center' : 'flex-start',
-                borderRadius: token.borderRadiusLG,
-                height: 36,
-                paddingInline: isCollapsed ? 0 : 12,
+                width: 38,
+                height: 38,
+                borderRadius: 12,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: 16,
+                cursor: 'pointer',
+                border: '1px solid transparent',
+                background: 'transparent',
                 color: token.colorTextSecondary,
               }}
             >
-              {!isCollapsed && (
-                <span style={{ fontSize: 13 }}>
-                  {themeMode === 'dark' ? 'Light mode' : 'Dark mode'}
-                </span>
-              )}
-            </Button>
+              <SyncOutlined spin={isSyncing} />
+            </button>
           </Tooltip>
+        )}
 
-          <Divider style={{ margin: '0 0 10px 0', opacity: 0.5 }} />
+        <Tooltip
+          title={themeMode === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          placement='right'
+        >
+          <button
+            type='button'
+            aria-label='Toggle Theme'
+            onClick={() => dispatch(settingAction.toggleTheme())}
+            style={{
+              width: 38,
+              height: 38,
+              borderRadius: 12,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: 16,
+              cursor: 'pointer',
+              border: '1px solid transparent',
+              background: 'transparent',
+              color: themeMode === 'dark' ? '#fbbf24' : token.colorPrimary,
+            }}
+          >
+            {themeMode === 'dark' ? <SunOutlined /> : <MoonOutlined />}
+          </button>
+        </Tooltip>
 
-          {/* Gemini API Usage Widget */}
-          <GeminiSidebarWidget isCollapsed={isCollapsed} />
-        </Flex>
-
-        {/* ── User Profile Card ── */}
-        {isAuth && user && (
-          <>
-            <Divider style={{ margin: '10px 0', opacity: 0.5 }} />
-
-            <Flex
-              align='center'
-              gap={isCollapsed ? 0 : 10}
-              justify={isCollapsed ? 'center' : 'space-between'}
+        {isAuth && (
+          <Tooltip title={user?.displayName || 'User Profile'} placement='right'>
+            <button
+              type='button'
+              aria-label='User Profile'
+              onClick={() => setIsProfileModalOpen(true)}
               style={{
-                padding: isCollapsed ? '4px 0' : '6px 4px',
-                borderRadius: token.borderRadiusLG,
-                cursor: 'default',
+                padding: 0,
+                border: '2px solid rgba(99, 102, 241, 0.45)',
+                borderRadius: '9999px',
+                background: 'transparent',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
               }}
             >
-              <Flex align='center' gap={10} style={{ minWidth: 0, flex: 1 }}>
-                <Tooltip
-                  title={isCollapsed ? user.displayName || user.email || '' : ''}
-                  placement='right'
-                >
-                  <Avatar
-                    size={32}
-                    src={user.photoURL}
-                    style={{
-                      backgroundColor: token.colorPrimary,
-                      flexShrink: 0,
-                      fontSize: 13,
-                      fontWeight: 600,
-                      cursor: 'default',
-                    }}
-                    icon={!user.photoURL ? <UserOutlined /> : undefined}
-                  >
-                    {!user.photoURL ? avatarChar : undefined}
-                  </Avatar>
-                </Tooltip>
-
-                {!isCollapsed && (
-                  <Flex vertical gap={0} style={{ minWidth: 0, lineHeight: 1.3 }}>
-                    <Typography.Text strong ellipsis style={{ fontSize: 13, maxWidth: 120 }}>
-                      {user.displayName || 'User'}
-                    </Typography.Text>
-                    <Typography.Text
-                      type='secondary'
-                      ellipsis
-                      style={{ fontSize: 11, maxWidth: 120 }}
-                    >
-                      {user.email}
-                    </Typography.Text>
-                  </Flex>
-                )}
-              </Flex>
-
-              {!isCollapsed && (
-                <Tooltip title='Sign out'>
-                  <Button
-                    type='text'
-                    size='small'
-                    icon={<LogoutOutlined style={{ fontSize: 13 }} />}
-                    onClick={handleLogout}
-                    style={{
-                      flexShrink: 0,
-                      color: token.colorTextTertiary,
-                      padding: '0 6px',
-                    }}
-                  />
-                </Tooltip>
-              )}
-            </Flex>
-          </>
+              <Avatar
+                size={34}
+                src={user?.photoURL || undefined}
+                icon={!user?.photoURL ? <UserOutlined /> : undefined}
+                style={{
+                  backgroundColor: '#4f46e5',
+                  color: '#ffffff',
+                  fontWeight: 700,
+                }}
+              >
+                {avatarChar}
+              </Avatar>
+            </button>
+          </Tooltip>
         )}
       </div>
+      <UserProfileModal open={isProfileModalOpen} onClose={() => setIsProfileModalOpen(false)} />
     </div>
   )
 }

@@ -1,14 +1,7 @@
-import appStyle from '@/style/appStyle.module.scss'
-import { LoginForm } from '@/views/features/loginForm/LoginForm'
+import { AuthLanding } from '@/views/features/authLanding/AuthLanding'
 
 const Login = () => {
-  return (
-    <div className={appStyle.container}>
-      <div className={appStyle.bodyContent}>
-        <LoginForm />
-      </div>
-    </div>
-  )
+  return <AuthLanding initialTab='signin' />
 }
 
 export default Login

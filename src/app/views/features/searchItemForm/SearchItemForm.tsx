@@ -5,13 +5,30 @@ import {
   SearchOutlined,
   Loading3QuartersOutlined,
   CloseCircleOutlined,
+  PlusOutlined,
 } from '@ant-design/icons'
 import { useItemSearchParams, useSelector } from '@/core/hooks'
-import { useAutoComplete, useItemModal, useLoading } from '@/helpers/hooks'
+import {
+  useAutoComplete,
+  useBlogModal,
+  useItemModal,
+  useLoading,
+  useMediaUploadModal,
+} from '@/helpers/hooks'
 import { orderByOptions, orderOptions } from '@/models/app.model'
 import { IFormSearchItem } from '@/models/formSearch.model'
 import { ECategory } from '@/models/item.model'
-import { theme, Button, AutoComplete, Input, Dropdown, Checkbox, Select, Flex } from 'antd'
+import {
+  theme,
+  Button,
+  AutoComplete,
+  Input,
+  Dropdown,
+  Checkbox,
+  Select,
+  Flex,
+  MenuProps,
+} from 'antd'
 import { useEffect, useMemo, useRef } from 'react'
 import { useForm, Controller } from 'react-hook-form'
 import { useLocation } from 'react-router-dom'
@@ -20,6 +37,7 @@ import { initSearchFormItem } from '@/constant/index'
 import { initItem } from '../modals/itemModal'
 import { BaseOptionType } from 'antd/es/select'
 import { itemApi } from '@/services/firebase'
+import { addNewType } from '../header'
 
 interface ISearchFormComp {
   filter?: boolean
@@ -27,11 +45,7 @@ interface ISearchFormComp {
   submit?: boolean
 }
 
-export const SearchItemForm: React.FC<ISearchFormComp> = ({
-  filter = true,
-  submit = true,
-  resetForm = true,
-}) => {
+export const SearchItemForm: React.FC<ISearchFormComp> = ({ filter = true, resetForm = true }) => {
   const { token } = theme.useToken()
 
   const themeMode = useSelector((state) => state.setting.themeMode)
@@ -44,6 +58,9 @@ export const SearchItemForm: React.FC<ISearchFormComp> = ({
   const { urlParams, setUrlParams, navigateWithParams } = useItemSearchParams()
 
   const { openItemModal } = useItemModal()
+  const { openBlogModal } = useBlogModal()
+  const { openMediaUploadModal } = useMediaUploadModal()
+
   const isSelectingRef = useRef(false)
 
   const { categories } = useSelector((state) => state.setting)
@@ -116,6 +133,12 @@ export const SearchItemForm: React.FC<ISearchFormComp> = ({
 
     return [...options, addOption]
   }, [options, trimmedKeyword, hasExactMatch, token])
+
+  const handleAddMenuClick: MenuProps['onClick'] = (e) => {
+    if (e.key === 'ADD_ITEM') openItemModal('add')
+    if (e.key === 'ADD_POST' || e.key === 'ADD_BLOG') openBlogModal('add')
+    if (e.key === 'ADD_MEDIA') openMediaUploadModal('add')
+  }
 
   const onSelect = async (value: string, option: BaseOptionType) => {
     const currentKeyword = getValues('keyword') || ''
@@ -218,7 +241,12 @@ export const SearchItemForm: React.FC<ISearchFormComp> = ({
                     <Input
                       style={{ borderRadius: '999px', paddingLeft: token.size }}
                       placeholder='Enter keyword...'
-                      prefix={<SearchOutlined style={{ color: token.colorTextSecondary }} />}
+                      prefix={
+                        <SearchOutlined
+                          style={{ color: token.colorTextSecondary, marginRight: token.size / 2 }}
+                          onClick={() => handleSubmit(onSubmit)()}
+                        />
+                      }
                       suffix={
                         isSearching ? (
                           <Loading3QuartersOutlined spin />
@@ -418,21 +446,15 @@ export const SearchItemForm: React.FC<ISearchFormComp> = ({
           </Button>
         )}
 
-        {submit && (
-          <Button
-            type='primary'
-            htmlType='submit'
-            onClick={() => handleSubmit(onSubmit)()}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <SearchOutlined />
-            <span className={appStyle.fromTablet}>Search</span>
+        <Dropdown
+          trigger={['click']}
+          menu={{ items: addNewType, onClick: handleAddMenuClick }}
+          placement='bottomRight'
+        >
+          <Button type='primary' shape='round' icon={<PlusOutlined />}>
+            Add
           </Button>
-        )}
+        </Dropdown>
       </form>
     </div>
   )

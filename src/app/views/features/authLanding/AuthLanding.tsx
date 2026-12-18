@@ -13,7 +13,6 @@ import {
 } from '@ant-design/icons'
 import { Button, Input, Space, theme } from 'antd'
 import { Controller, useForm } from 'react-hook-form'
-import { useNavigate } from 'react-router-dom'
 import { useDispatch, useFirebaseAuth, useSelector } from '@/core/hooks'
 import { ILogin } from '@/models/user.model'
 import { settingAction } from '@/store/reducers/setting.reducer'
@@ -49,7 +48,6 @@ const GoogleGIcon = () => (
 export const AuthLanding: React.FC<AuthLandingProps> = ({ initialTab = 'signin' }) => {
   const { token } = theme.useToken()
   const dispatch = useDispatch()
-  const navigate = useNavigate()
   const { themeMode } = useSelector((state) => state.setting)
   const isDark = themeMode === 'dark'
 
@@ -71,7 +69,6 @@ export const AuthLanding: React.FC<AuthLandingProps> = ({ initialTab = 'signin' 
 
   const handleTabSwitch = (tab: 'signin' | 'register') => {
     setActiveTab(tab)
-    navigate(tab === 'signin' ? '/login' : '/register', { replace: true })
   }
 
   const handleGoogleAuth = async () => {
@@ -562,30 +559,28 @@ export const AuthLanding: React.FC<AuthLandingProps> = ({ initialTab = 'signin' 
                       gap: 6,
                     }}
                   >
-                    {(['General Fluency', 'TOEIC', 'IELTS', 'HSK'] as LearningGoal[]).map(
-                      (goal) => {
-                        const selected = learningGoal === goal
-                        return (
-                          <button
-                            key={goal}
-                            type='button'
-                            onClick={() => setLearningGoal(goal)}
-                            style={{
-                              padding: '8px 6px',
-                              borderRadius: 10,
-                              fontSize: 12,
-                              fontWeight: selected ? 700 : 500,
-                              cursor: 'pointer',
-                              border: selected ? '1px solid #6366f1' : `1px solid ${borderCol}`,
-                              background: selected ? 'rgba(99, 102, 241, 0.2)' : innerCardBg,
-                              color: selected ? '#ffffff' : token.colorText,
-                            }}
-                          >
-                            {goal}
-                          </button>
-                        )
-                      },
-                    )}
+                    {(['Fluency', 'TOEIC', 'IELTS', 'HSK'] as LearningGoal[]).map((goal) => {
+                      const selected = learningGoal === goal
+                      return (
+                        <button
+                          key={goal}
+                          type='button'
+                          onClick={() => setLearningGoal(goal)}
+                          style={{
+                            padding: '8px 6px',
+                            borderRadius: 10,
+                            fontSize: 12,
+                            fontWeight: selected ? 700 : 500,
+                            cursor: 'pointer',
+                            border: selected ? '1px solid #6366f1' : `1px solid ${borderCol}`,
+                            background: selected ? 'rgba(99, 102, 241, 0.2)' : innerCardBg,
+                            color: selected ? '#ffffff' : token.colorText,
+                          }}
+                        >
+                          {goal}
+                        </button>
+                      )
+                    })}
                   </div>
                 </div>
 

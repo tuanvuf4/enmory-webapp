@@ -3,7 +3,7 @@ import { Widget } from '@/views/features/widget/Widget'
 
 const FlashcardPage = () => {
   return (
-    <Widget title='Flashcard Studio'>
+    <Widget title='Flashcard'>
       <FlashCard />
     </Widget>
   )

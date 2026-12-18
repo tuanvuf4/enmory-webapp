@@ -29,7 +29,6 @@ export const RouterElement = () => {
       : []
 
   const publicRoute: RouteObject[] = [
-    ...devRoutes,
     { path: '/about', element: lazyLoadRoutes('about') },
     { path: '/page_not_found', element: lazyLoadRoutes('pageNotFound') },
   ]
@@ -43,6 +42,7 @@ export const RouterElement = () => {
 
   const routerPath: RouteObject[] = [
     ...publicRoute,
+    ...devRoutes,
     { path: '/', element: lazyLoadRoutes('home') },
     { path: '/flashcard', element: lazyLoadRoutes('flashcard') },
     { path: '/shadowing', element: lazyLoadRoutes('shadowing') },

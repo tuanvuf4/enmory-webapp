@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Avatar, Button, Input, Modal, theme } from 'antd'
+import { Avatar, Button, Flex, Input, Modal, theme, Typography } from 'antd'
 import { CloseOutlined, GlobalOutlined, UserOutlined } from '@ant-design/icons'
 import { useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from '@/core/hooks'
@@ -10,6 +10,9 @@ import { firebaseAuthService } from '@/services/firebase/authService'
 import { exampleAction } from '@/store/reducers/example.reducer'
 import { iotdAction } from '@/store/reducers/iotd.reducer'
 import { studySetAction } from '@/store/reducers/studySet.reducer'
+import { Moon, RefreshCcw, Sun } from 'lucide-react'
+import { useManualSync } from '@/services/localDb/useManualSync'
+import { settingAction } from '@/store/reducers/setting.reducer'
 
 interface UserProfileModalProps {
   open: boolean
@@ -54,6 +57,8 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({ open, onClos
   const dispatch = useDispatch()
   const navigate = useNavigate()
   const { logout } = useAuthLogout()
+
+  const { isSyncing, lastSyncTime, syncNow } = useManualSync()
 
   const { message } = usePrompt()
   const isDark = themeMode === 'dark'
@@ -304,6 +309,71 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({ open, onClos
           </div>
         )}
 
+        <div>
+          <Flex align='center' justify='space-between' gap={token.size}>
+            <Flex align='center' justify='space-between' gap={token.size}>
+              <div>
+                <Typography.Paragraph
+                  style={{
+                    fontSize: 13,
+                    fontWeight: 600,
+                    color: token.colorTextSecondary,
+                    marginBottom: 0,
+                  }}
+                >
+                  Last Synced:
+                </Typography.Paragraph>
+                <Typography.Paragraph
+                  style={{
+                    fontSize: 11,
+                    color: token.colorTextSecondary,
+                    marginBottom: 0,
+                  }}
+                >
+                  {lastSyncTime ? new Date(lastSyncTime).toLocaleString() : 'Never'}
+                </Typography.Paragraph>
+              </div>
+
+              <Button
+                type='text'
+                size='small'
+                aria-label='Sync data'
+                onClick={() => syncNow()}
+                disabled={isSyncing}
+              >
+                <RefreshCcw
+                  style={{ color: token.colorTextSecondary }}
+                  className={` ${isSyncing ? 'animate-spin' : ''}`}
+                />
+              </Button>
+            </Flex>
+
+            <Flex align='center' justify='space-between' gap={token.size}>
+              <Typography.Paragraph
+                style={{
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  color: token.colorTextSecondary,
+                  marginBottom: 0,
+                }}
+              >
+                Theme:
+              </Typography.Paragraph>
+
+              <Button
+                type='text'
+                aria-label='Toggle Theme'
+                onClick={() => dispatch(settingAction.toggleTheme())}
+                style={{
+                  color: themeMode === 'dark' ? '#fbbf24' : token.colorPrimary,
+                }}
+              >
+                {themeMode === 'dark' ? <Sun /> : <Moon />}
+              </Button>
+            </Flex>
+          </Flex>
+        </div>
+
         {/* Active Study Language */}
         <div>
           <div
@@ -389,7 +459,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({ open, onClos
               gap: 8,
             }}
           >
-            {(['General Fluency', 'TOEIC', 'IELTS', 'HSK'] as LearningGoal[]).map((goal) => (
+            {(['Fluency', 'TOEIC', 'IELTS', 'HSK'] as LearningGoal[]).map((goal) => (
               <button
                 key={goal}
                 type='button'

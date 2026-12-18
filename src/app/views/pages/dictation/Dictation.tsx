@@ -3,7 +3,7 @@ import { Widget } from '@/views/features/widget/Widget'
 
 const DictationPage = () => {
   return (
-    <Widget title='Dictation Listening Studio'>
+    <Widget title='Dictation'>
       <Dictation />
     </Widget>
   )

@@ -1,28 +1,35 @@
 import React, { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Avatar, Tooltip, theme } from 'antd'
+import { Avatar, Dropdown, MenuProps, Tooltip, theme } from 'antd'
 import {
-  AudioOutlined,
-  BookOutlined,
-  CrownOutlined,
-  CustomerServiceOutlined,
-  FileTextOutlined,
-  HomeOutlined,
+  BarChartOutlined,
+  CodeOutlined,
   InfoCircleOutlined,
   LoginOutlined,
-  MoonOutlined,
-  ReadOutlined,
-  RetweetOutlined,
-  SoundOutlined,
-  SunOutlined,
-  SyncOutlined,
+  PoweroffOutlined,
+  SettingOutlined,
   UserAddOutlined,
   UserOutlined,
 } from '@ant-design/icons'
-import { useDispatch, useSelector } from '@/core/hooks'
+import {
+  BookBookmark,
+  Crown,
+  Headphones,
+  Mic,
+  MicAudioLines,
+  Moon,
+  Newspaper,
+  PlayingCardsFan,
+  RefreshCcw,
+  Sun,
+} from 'lucide-react'
+import { useAuthLogout, useDispatch, useSelector } from '@/core/hooks'
 import { settingAction } from '@/store/reducers/setting.reducer'
 import { useManualSync } from '@/services/localDb'
 import { UserProfileModal } from '@/views/features/modals/userProfileModal/UserProfileModal'
+import { studySetAction } from '@/store/reducers/studySet.reducer'
+import { iotdAction } from '@/store/reducers/iotd.reducer'
+import { exampleAction } from '@/store/reducers/example.reducer'
 
 interface NavItem {
   key: string
@@ -41,22 +48,24 @@ export const SideBarMain: React.FC = () => {
   const { isSyncing, syncNow } = useManualSync()
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false)
 
+  const { logout } = useAuthLogout()
+
   const navItems: NavItem[] = isAuth
     ? [
-        { key: 'home', path: '/', label: 'Study Set', icon: <HomeOutlined /> },
-        { key: 'flashcard', path: '/flashcard', label: 'Flashcards', icon: <RetweetOutlined /> },
-        { key: 'shadowing', path: '/shadowing', label: 'Shadowing', icon: <AudioOutlined /> },
-        { key: 'dictation', path: '/dictation', label: 'Dictation', icon: <SoundOutlined /> },
-        { key: 'library', path: '/library', label: 'Library', icon: <BookOutlined /> },
+        // { key: 'home', path: '/', label: 'Study Set', icon: <House /> },
+        { key: 'library', path: '/library', label: 'Library', icon: <BookBookmark /> },
+        { key: 'flashcard', path: '/flashcard', label: 'Flashcards', icon: <PlayingCardsFan /> },
+        { key: 'dictation', path: '/dictation', label: 'Dictation', icon: <MicAudioLines /> },
+        { key: 'shadowing', path: '/shadowing', label: 'Shadowing', icon: <Mic /> },
         {
           key: 'listening',
           path: '/listening',
           label: 'Listening',
-          icon: <CustomerServiceOutlined />,
+          icon: <Headphones />,
         },
-        { key: 'reading', path: '/reading', label: 'Reading', icon: <FileTextOutlined /> },
-        { key: 'test', path: '/test', label: 'Exam Center', icon: <CrownOutlined /> },
-        { key: 'blog', path: '/blog', label: 'Articles', icon: <ReadOutlined /> },
+        // { key: 'reading', path: '/reading', label: 'Reading', icon: <FileTextOutlined /> },
+        { key: 'test', path: '/test', label: 'Test Center', icon: <Crown /> },
+        { key: 'blog', path: '/blog', label: 'Blog', icon: <Newspaper /> },
       ]
     : [
         { key: 'login', path: '/login', label: 'Login', icon: <LoginOutlined /> },
@@ -69,6 +78,46 @@ export const SideBarMain: React.FC = () => {
     return location.pathname.startsWith(path)
   }
 
+  const handleMenuClick: MenuProps['onClick'] = async (e) => {
+    switch (e.key) {
+      case 'profile':
+        setIsProfileModalOpen(true)
+        break
+
+      case 'statistics':
+        navigate('/statistics')
+        break
+
+      case 'setting':
+        navigate('/setting')
+        break
+
+      case 'developer':
+        navigate('/developer')
+        break
+
+      case 'logout':
+        await logout()
+        dispatch(studySetAction.resetStudySet())
+        dispatch(iotdAction.resetIotd())
+        dispatch(exampleAction.reset())
+        break
+
+      default:
+        break
+    }
+  }
+
+  const menu: MenuProps['items'] = [
+    { key: 'profile', label: 'Profile', icon: <UserOutlined /> },
+    { key: 'statistics', label: 'Statistics', icon: <BarChartOutlined /> },
+    { key: 'setting', label: 'Setting', icon: <SettingOutlined /> },
+    ...(import.meta.env.DEV || user?.configuration?.role === 'admin'
+      ? [{ key: 'developer', label: 'Developer', icon: <CodeOutlined /> }]
+      : []),
+    { key: 'logout', label: 'Log Out', icon: <PoweroffOutlined /> },
+  ]
+
   const avatarChar = user?.displayName
     ? user.displayName.charAt(0).toUpperCase()
     : user?.email
@@ -80,7 +129,7 @@ export const SideBarMain: React.FC = () => {
       {/* Brand Badge */}
       <Tooltip title='Enmory Master Class' placement='right'>
         <Link
-          to={isAuth ? '/' : '/login'}
+          to={'/'}
           className='flex items-center justify-center shrink-0 no-underline'
           style={{
             width: 42,
@@ -99,7 +148,7 @@ export const SideBarMain: React.FC = () => {
       </Tooltip>
 
       {/* Navigation Icons: vertical rail on desktop, single row on tablet, compact grid on mobile */}
-      <div className='flex-1 min-w-0 flex flex-wrap lg:flex-col items-center justify-center lg:justify-start gap-1.5 lg:gap-2 lg:overflow-y-auto lg:py-2'>
+      <div className='flex-1 min-w-0 flex lg:flex-col items-center lg:justify-start gap-1.5 lg:gap-4 lg:overflow-y-auto lg:py-2'>
         {navItems.map((item) => {
           const active = isActivePath(item.path)
           return (
@@ -131,19 +180,19 @@ export const SideBarMain: React.FC = () => {
       </div>
 
       {/* Bottom / Right Utilities */}
-      <div className='flex flex-row lg:flex-col items-center gap-1.5 shrink-0'>
+      <div className='flex flex-row lg:flex-col items-center gap-4 shrink-0'>
         {isAuth && (
-          <Tooltip title='Sync with Cloud' placement='right'>
+          <Tooltip title='Sync data' placement='right'>
             <button
               type='button'
-              aria-label='Sync with Cloud'
+              aria-label='Sync data'
+              className='hidden md:flex'
               onClick={() => syncNow()}
               disabled={isSyncing}
               style={{
                 width: 38,
                 height: 38,
                 borderRadius: 12,
-                display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 fontSize: 16,
@@ -153,7 +202,7 @@ export const SideBarMain: React.FC = () => {
                 color: token.colorTextSecondary,
               }}
             >
-              <SyncOutlined spin={isSyncing} />
+              <RefreshCcw className={` ${isSyncing ? 'animate-spin' : ''}`} />
             </button>
           </Tooltip>
         )}
@@ -165,12 +214,12 @@ export const SideBarMain: React.FC = () => {
           <button
             type='button'
             aria-label='Toggle Theme'
+            className='hidden md:flex'
             onClick={() => dispatch(settingAction.toggleTheme())}
             style={{
               width: 38,
               height: 38,
               borderRadius: 12,
-              display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               fontSize: 16,
@@ -180,43 +229,45 @@ export const SideBarMain: React.FC = () => {
               color: themeMode === 'dark' ? '#fbbf24' : token.colorPrimary,
             }}
           >
-            {themeMode === 'dark' ? <SunOutlined /> : <MoonOutlined />}
+            {themeMode === 'dark' ? <Sun /> : <Moon />}
           </button>
         </Tooltip>
 
-        {isAuth && (
-          <Tooltip title={user?.displayName || 'User Profile'} placement='right'>
-            <button
-              type='button'
-              aria-label='User Profile'
-              onClick={() => setIsProfileModalOpen(true)}
+        <Dropdown
+          trigger={['click']}
+          menu={{ items: menu, onClick: handleMenuClick }}
+          placement='topRight'
+        >
+          <button
+            type='button'
+            aria-label='User Profile'
+            style={{
+              padding: 0,
+              border: '2px solid rgba(99, 102, 241, 0.45)',
+              borderRadius: '9999px',
+              background: 'transparent',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Avatar
+              size={34}
+              src={user?.photoURL || undefined}
+              icon={!user?.photoURL ? <UserOutlined /> : undefined}
               style={{
-                padding: 0,
-                border: '2px solid rgba(99, 102, 241, 0.45)',
-                borderRadius: '9999px',
-                background: 'transparent',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
+                backgroundColor: '#4f46e5',
+                color: '#ffffff',
+                fontWeight: 700,
               }}
             >
-              <Avatar
-                size={34}
-                src={user?.photoURL || undefined}
-                icon={!user?.photoURL ? <UserOutlined /> : undefined}
-                style={{
-                  backgroundColor: '#4f46e5',
-                  color: '#ffffff',
-                  fontWeight: 700,
-                }}
-              >
-                {avatarChar}
-              </Avatar>
-            </button>
-          </Tooltip>
-        )}
+              {avatarChar}
+            </Avatar>
+          </button>
+        </Dropdown>
       </div>
+
       <UserProfileModal open={isProfileModalOpen} onClose={() => setIsProfileModalOpen(false)} />
     </div>
   )

@@ -3,7 +3,7 @@ import { Widget } from '@/views/features/widget/Widget'
 
 const ShadowingPage = () => {
   return (
-    <Widget title='Shadowing Speaking Studio'>
+    <Widget title='Shadowing Speaking'>
       <Shadowing />
     </Widget>
   )

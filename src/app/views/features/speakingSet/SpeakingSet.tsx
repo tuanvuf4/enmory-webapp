@@ -676,7 +676,7 @@ export const SpeakingSet: React.FC = () => {
                   className={clsx(styles.itemCard, entry.isCompleted && styles.completed)}
                   style={{
                     backgroundColor: token.colorBgContainer,
-                    borderColor: entry.isCompleted ? token.colorBorderSecondary : token.colorBorder,
+                    borderColor: entry.isCompleted ? token.colorBorder : token.colorBorder,
                   }}
                   onClick={() => {
                     if (entry.targetType === 'item') {
@@ -722,7 +722,7 @@ export const SpeakingSet: React.FC = () => {
                               color='default'
                               style={{
                                 backgroundColor: token.colorFillAlter,
-                                borderColor: token.colorBorderSecondary,
+                                borderColor: token.colorBorder,
                                 color: token.colorTextTertiary,
                               }}
                             >

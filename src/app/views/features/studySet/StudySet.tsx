@@ -776,7 +776,7 @@ export const StudySet: React.FC = () => {
               <Card
                 size='small'
                 style={{
-                  border: `1px solid ${checklistToLearnCount > 0 ? token.colorPrimaryBorder : token.colorBorderSecondary}`,
+                  border: `1px solid ${checklistToLearnCount > 0 ? token.colorPrimaryBorder : token.colorBorder}`,
                   backgroundColor:
                     checklistToLearnCount > 0 ? token.colorFillAlter : token.colorBgContainer,
                   borderRadius: 12,

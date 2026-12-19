@@ -571,7 +571,7 @@ export const GenerateTranscriptModal: React.FC<IGenerateTranscriptModalProps> = 
                     background: token.colorFillAlter,
                     padding: 12,
                     borderRadius: token.borderRadiusSM,
-                    border: `1px solid ${token.colorBorderSecondary}`,
+                    border: `1px solid ${token.colorBorder}`,
                   }}
                 >
                   {segments.map((seg, idx) => {

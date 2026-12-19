@@ -518,7 +518,7 @@ export const Checklist: React.FC = () => {
                   className={`${styles.itemCard} ${item.isCompleted ? styles.completed : ''}`}
                   style={{
                     backgroundColor: token.colorBgContainer,
-                    borderColor: item.isCompleted ? token.colorBorderSecondary : token.colorBorder,
+                    borderColor: item.isCompleted ? token.colorBorder : token.colorBorder,
                   }}
                   onClick={() => openItemModal('view', item)}
                 >
@@ -543,7 +543,7 @@ export const Checklist: React.FC = () => {
                               color='default'
                               style={{
                                 backgroundColor: token.colorFillAlter,
-                                borderColor: token.colorBorderSecondary,
+                                borderColor: token.colorBorder,
                                 color: token.colorTextTertiary,
                                 marginLeft: 8,
                               }}

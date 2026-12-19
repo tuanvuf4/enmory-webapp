@@ -276,7 +276,7 @@ export const ReadingResult: React.FC<ReadingResultProps> = ({
                           const isCorrectOpt = opt.key === q.correctAnswer
                           const isUserOpt = opt.key === userAns
                           let bg = 'transparent'
-                          let border = token.colorBorderSecondary
+                          let border = token.colorBorder
                           if (isCorrectOpt) {
                             bg = token.colorSuccessBg
                             border = token.colorSuccessBorder

@@ -17,6 +17,7 @@ import {
   Typography,
   Badge,
   Tooltip,
+  Flex,
 } from 'antd'
 import {
   BookOutlined,
@@ -49,6 +50,7 @@ import {
   TGeminiVoice,
   geminiTtsService,
 } from '@/services/gemini'
+import { SyncDataCard } from '../profile/SyncDataCard'
 
 const { Text } = Typography
 
@@ -349,49 +351,119 @@ const Setting = () => {
       <h2 className={appStyle.pageTitle}>Settings</h2>
 
       <div className={clsx(appStyle.bodyContent)}>
+        <SyncDataCard />
+
         <form onSubmit={handleSubmit(onSubmit)}>
-          <div
+          <Flex
+            gap={token.size}
             style={{
-              display: 'flex',
               flexDirection: 'column',
-              gap: token.sizeMD,
-              maxWidth: 760,
-              margin: '0 auto',
+              margin: '24px auto 0',
             }}
           >
-            {/* ── Study Set ── */}
-            <SectionCard
-              icon={<BookOutlined />}
-              title='Study Set'
-              description='Configure how many items appear in each study session'
-            >
-              {studySetFields.map((field, idx) => (
-                <SettingRow
-                  key={field.name}
-                  label={field.label}
-                  hint={field.hint}
-                  last={idx === studySetFields.length - 1}
+            <Row gutter={[token.size, token.size]}>
+              <Col xs={24} sm={12}>
+                {/* ── Study Set ── */}
+                <SectionCard
+                  icon={<BookOutlined />}
+                  title='Study Set'
+                  description='Configure how many items appear in each study session'
+                >
+                  {studySetFields.map((field, idx) => (
+                    <SettingRow
+                      key={field.name}
+                      label={field.label}
+                      hint={field.hint}
+                      last={idx === studySetFields.length - 1}
+                    >
+                      <Controller
+                        control={control}
+                        name={field.name}
+                        render={({ field: { onChange, value } }) => (
+                          <Select
+                            style={{ minWidth: 80 }}
+                            value={
+                              (value as number) ?? (appSetting.meta[field.defaultKey] as number)
+                            }
+                            defaultValue={appSetting.meta[field.defaultKey] as number}
+                            onChange={onChange}
+                            options={field.options}
+                            size='small'
+                          />
+                        )}
+                      />
+                    </SettingRow>
+                  ))}
+                </SectionCard>
+              </Col>
+              <Col xs={24} sm={12}>
+                {/* ── References ── */}
+                <SectionCard
+                  icon={<LinkOutlined />}
+                  title='References'
+                  description='Select active reference sources'
                 >
                   <Controller
                     control={control}
-                    name={field.name}
+                    name='references'
                     render={({ field: { onChange, value } }) => (
-                      <Select
-                        style={{ minWidth: 80 }}
-                        value={(value as number) ?? (appSetting.meta[field.defaultKey] as number)}
-                        defaultValue={appSetting.meta[field.defaultKey] as number}
-                        onChange={onChange}
-                        options={field.options}
-                        size='small'
-                      />
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: token.sizeSM }}>
+                        {plainOptions.map((opt) => {
+                          const activeRefs = (value as number[] | undefined) ?? []
+                          const isActive = activeRefs.includes(opt.value)
+                          return (
+                            <div
+                              key={opt.value}
+                              onClick={() => {
+                                const next = isActive
+                                  ? activeRefs.filter((v) => v !== opt.value)
+                                  : [...activeRefs, opt.value]
+                                onChange(next)
+                              }}
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                padding: `${token.sizeXS}px ${token.sizeSM}px`,
+                                borderRadius: token.borderRadius,
+                                border: `1px solid ${isActive ? token.colorPrimary : token.colorBorder}`,
+                                background: isActive
+                                  ? token.colorPrimaryBg
+                                  : token.colorBgContainer,
+                                cursor: 'pointer',
+                                transition: 'all 0.2s',
+                              }}
+                            >
+                              <Text style={{ fontWeight: 500, color: token.colorText }}>
+                                {opt.label}
+                              </Text>
+                              <Badge
+                                status={isActive ? 'processing' : 'default'}
+                                text={
+                                  <Text
+                                    style={{
+                                      fontSize: token.fontSizeSM,
+                                      color: isActive
+                                        ? token.colorPrimary
+                                        : token.colorTextDescription,
+                                    }}
+                                  >
+                                    {isActive ? 'Active' : 'Inactive'}
+                                  </Text>
+                                }
+                              />
+                            </div>
+                          )
+                        })}
+                      </div>
                     )}
                   />
-                </SettingRow>
-              ))}
-            </SectionCard>
+                </SectionCard>
+              </Col>
+            </Row>
 
             {/* ── Community & Player side by side ── */}
-            <Row gutter={[token.sizeMD, token.sizeMD]}>
+            <Row gutter={[token.size, token.size]}>
               <Col xs={24} sm={12}>
                 <SectionCard
                   icon={<TeamOutlined />}
@@ -439,189 +511,141 @@ const Setting = () => {
               </Col>
             </Row>
 
-            {/* ── References ── */}
-            <SectionCard
-              icon={<LinkOutlined />}
-              title='References'
-              description='Select active reference sources'
-            >
-              <Controller
-                control={control}
-                name='references'
-                render={({ field: { onChange, value } }) => (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: token.sizeSM }}>
-                    {plainOptions.map((opt) => {
-                      const activeRefs = (value as number[] | undefined) ?? []
-                      const isActive = activeRefs.includes(opt.value)
-                      return (
-                        <div
-                          key={opt.value}
-                          onClick={() => {
-                            const next = isActive
-                              ? activeRefs.filter((v) => v !== opt.value)
-                              : [...activeRefs, opt.value]
-                            onChange(next)
-                          }}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            padding: `${token.sizeXS}px ${token.sizeSM}px`,
-                            borderRadius: token.borderRadius,
-                            border: `1px solid ${isActive ? token.colorPrimary : token.colorBorder}`,
-                            background: isActive ? token.colorPrimaryBg : token.colorBgContainer,
-                            cursor: 'pointer',
-                            transition: 'all 0.2s',
-                          }}
-                        >
-                          <Text style={{ fontWeight: 500, color: token.colorText }}>
-                            {opt.label}
-                          </Text>
-                          <Badge
-                            status={isActive ? 'processing' : 'default'}
-                            text={
-                              <Text
-                                style={{
-                                  fontSize: token.fontSizeSM,
-                                  color: isActive ? token.colorPrimary : token.colorTextDescription,
-                                }}
-                              >
-                                {isActive ? 'Active' : 'Inactive'}
-                              </Text>
-                            }
+            <Row gutter={[token.size, token.size]}>
+              <Col xs={24} sm={12}>
+                {/* ── AI Preferences & Resilient Fallback ── */}
+                <SectionCard
+                  icon={<RobotOutlined />}
+                  title='Trí tuệ nhân tạo (AI Engine)'
+                  description='Cấu hình mô hình AI mặc định và cơ chế tự động chuyển đổi khi vượt hạn mức Free Tier'
+                >
+                  <SettingRow
+                    label='Mô hình AI mặc định'
+                    hint='Mô hình được ưu tiên gọi đầu tiên. Nếu gặp giới hạn request (Rate Limit 429 trên gói Free Tier), hệ thống sẽ tự động gọi ngầm các model khác (3.8 Flash, 3.5 Flash, 2.5 Flash...) cho đến khi thành công.'
+                    stackOnMobile
+                    last
+                  >
+                    <Controller
+                      name='defaultAiModel'
+                      control={control}
+                      render={({ field: { value, onChange } }) => (
+                        <Select
+                          value={value || DEFAULT_USER_AI_MODEL}
+                          onChange={onChange}
+                          options={GEMINI_MODEL_OPTIONS.map((opt) => ({
+                            value: opt.value,
+                            label: (
+                              <Tooltip title={opt.desc} placement='topLeft'>
+                                <div style={{ fontWeight: 600 }}>{opt.label}</div>
+                              </Tooltip>
+                            ),
+                          }))}
+                          style={{ width: '100%', maxWidth: 280 }}
+                          popupMatchSelectWidth={340}
+                        />
+                      )}
+                    />
+                  </SettingRow>
+                </SectionCard>
+              </Col>
+              <Col xs={24} sm={12}>
+                {/* ── Voice & Gemini TTS Preferences ── */}
+                <SectionCard
+                  icon={<SoundOutlined />}
+                  title='Giọng đọc & Gemini TTS'
+                  description='Cấu hình giọng đọc và mô hình Gemini TTS mặc định sử dụng chung cho toàn ứng dụng'
+                >
+                  <SettingRow
+                    label='Mô hình Gemini TTS mặc định'
+                    hint='Model TTS ưu tiên khi tạo giọng đọc. Nếu gặp lỗi hoặc vượt hạn mức (429), hệ thống tự động chuyển sang các TTS model dự phòng.'
+                    stackOnMobile
+                  >
+                    <Controller
+                      name='defaultTtsModel'
+                      control={control}
+                      render={({ field: { value, onChange } }) => (
+                        <Select
+                          value={value || DEFAULT_USER_TTS_MODEL}
+                          onChange={onChange}
+                          options={GEMINI_TTS_MODEL_OPTIONS.map((opt) => ({
+                            value: opt.value,
+                            label: (
+                              <Tooltip title={opt.desc} placement='topLeft'>
+                                <div style={{ fontWeight: 600 }}>{opt.label}</div>
+                              </Tooltip>
+                            ),
+                          }))}
+                          style={{ width: '100%', maxWidth: 280 }}
+                          popupMatchSelectWidth={340}
+                        />
+                      )}
+                    />
+                  </SettingRow>
+
+                  <SettingRow
+                    label='Giọng đọc mặc định'
+                    hint='Áp dụng mặc định cho phát âm từ vựng, ví dụ, Dictation, Shadowing, Listening Player và TOEIC.'
+                    stackOnMobile
+                    last
+                  >
+                    <Space style={{ width: '100%', maxWidth: 280 }} align='center'>
+                      <Controller
+                        name='defaultTtsVoice'
+                        control={control}
+                        render={({ field: { value, onChange } }) => (
+                          <Select
+                            value={value || DEFAULT_USER_TTS_VOICE}
+                            onChange={onChange}
+                            options={GEMINI_VOICES.map((opt) => ({
+                              value: opt.value,
+                              label: (
+                                <Tooltip title={opt.desc} placement='topLeft'>
+                                  <div style={{ fontWeight: 600 }}>{opt.label}</div>
+                                </Tooltip>
+                              ),
+                            }))}
+                            style={{ flex: 1, minWidth: 185 }}
+                            popupMatchSelectWidth={320}
                           />
-                        </div>
-                      )
-                    })}
-                  </div>
-                )}
-              />
-            </SectionCard>
-
-            {/* ── AI Preferences & Resilient Fallback ── */}
-            <SectionCard
-              icon={<RobotOutlined />}
-              title='Trí tuệ nhân tạo (AI Engine)'
-              description='Cấu hình mô hình AI mặc định và cơ chế tự động chuyển đổi khi vượt hạn mức Free Tier'
-            >
-              <SettingRow
-                label='Mô hình AI mặc định'
-                hint='Mô hình được ưu tiên gọi đầu tiên. Nếu gặp giới hạn request (Rate Limit 429 trên gói Free Tier), hệ thống sẽ tự động gọi ngầm các model khác (3.8 Flash, 3.5 Flash, 2.5 Flash...) cho đến khi thành công.'
-                stackOnMobile
-                last
-              >
-                <Controller
-                  name='defaultAiModel'
-                  control={control}
-                  render={({ field: { value, onChange } }) => (
-                    <Select
-                      value={value || DEFAULT_USER_AI_MODEL}
-                      onChange={onChange}
-                      options={GEMINI_MODEL_OPTIONS.map((opt) => ({
-                        value: opt.value,
-                        label: (
-                          <Tooltip title={opt.desc} placement='topLeft'>
-                            <div style={{ fontWeight: 600 }}>{opt.label}</div>
-                          </Tooltip>
-                        ),
-                      }))}
-                      style={{ width: '100%', maxWidth: 280 }}
-                      popupMatchSelectWidth={340}
-                    />
-                  )}
-                />
-              </SettingRow>
-            </SectionCard>
-
-            {/* ── Voice & Gemini TTS Preferences ── */}
-            <SectionCard
-              icon={<SoundOutlined />}
-              title='Giọng đọc & Gemini TTS'
-              description='Cấu hình giọng đọc và mô hình Gemini TTS mặc định sử dụng chung cho toàn ứng dụng'
-            >
-              <SettingRow
-                label='Mô hình Gemini TTS mặc định'
-                hint='Model TTS ưu tiên khi tạo giọng đọc. Nếu gặp lỗi hoặc vượt hạn mức (429), hệ thống tự động chuyển sang các TTS model dự phòng.'
-                stackOnMobile
-              >
-                <Controller
-                  name='defaultTtsModel'
-                  control={control}
-                  render={({ field: { value, onChange } }) => (
-                    <Select
-                      value={value || DEFAULT_USER_TTS_MODEL}
-                      onChange={onChange}
-                      options={GEMINI_TTS_MODEL_OPTIONS.map((opt) => ({
-                        value: opt.value,
-                        label: (
-                          <Tooltip title={opt.desc} placement='topLeft'>
-                            <div style={{ fontWeight: 600 }}>{opt.label}</div>
-                          </Tooltip>
-                        ),
-                      }))}
-                      style={{ width: '100%', maxWidth: 280 }}
-                      popupMatchSelectWidth={340}
-                    />
-                  )}
-                />
-              </SettingRow>
-
-              <SettingRow
-                label='Giọng đọc mặc định'
-                hint='Áp dụng mặc định cho phát âm từ vựng, ví dụ, Dictation, Shadowing, Listening Player và TOEIC.'
-                stackOnMobile
-                last
-              >
-                <Space style={{ width: '100%', maxWidth: 280 }} align='center'>
-                  <Controller
-                    name='defaultTtsVoice'
-                    control={control}
-                    render={({ field: { value, onChange } }) => (
-                      <Select
-                        value={value || DEFAULT_USER_TTS_VOICE}
-                        onChange={onChange}
-                        options={GEMINI_VOICES.map((opt) => ({
-                          value: opt.value,
-                          label: (
-                            <Tooltip title={opt.desc} placement='topLeft'>
-                              <div style={{ fontWeight: 600 }}>{opt.label}</div>
-                            </Tooltip>
-                          ),
-                        }))}
-                        style={{ flex: 1, minWidth: 185 }}
-                        popupMatchSelectWidth={320}
+                        )}
                       />
-                    )}
-                  />
-                  <Tooltip title={isTestingVoice ? 'Dừng nghe thử' : 'Nghe thử giọng đọc'}>
-                    <Button
-                      icon={isTestingVoice ? <PauseCircleOutlined /> : <PlayCircleOutlined />}
-                      onClick={handleTestVoice}
-                    >
-                      {isTestingVoice ? 'Dừng' : 'Thử'}
-                    </Button>
-                  </Tooltip>
-                </Space>
-              </SettingRow>
-            </SectionCard>
+                      <Tooltip title={isTestingVoice ? 'Dừng nghe thử' : 'Nghe thử giọng đọc'}>
+                        <Button
+                          icon={isTestingVoice ? <PauseCircleOutlined /> : <PlayCircleOutlined />}
+                          onClick={handleTestVoice}
+                        >
+                          {isTestingVoice ? 'Dừng' : 'Thử'}
+                        </Button>
+                      </Tooltip>
+                    </Space>
+                  </SettingRow>
+                </SectionCard>
+              </Col>
+            </Row>
 
-            {/* ── Item Tags ── */}
-            <SectionCard
-              icon={<TagsOutlined />}
-              title='Item Tags'
-              description='Manage tags used for vocabulary items'
-            >
-              <TagManagerForm />
-            </SectionCard>
+            <Row gutter={[token.size, token.size]}>
+              <Col xs={24} sm={12}>
+                {/* ── Item Tags ── */}
+                <SectionCard
+                  icon={<TagsOutlined />}
+                  title='Item Tags'
+                  description='Manage tags used for vocabulary items'
+                >
+                  <TagManagerForm />
+                </SectionCard>
+              </Col>
 
-            {/* ── Blog Categories ── */}
-            <SectionCard
-              icon={<AppstoreOutlined />}
-              title='Blog Categories'
-              description='Manage categories for blog posts'
-            >
-              <BlogTagManagerForm />
-            </SectionCard>
+              <Col xs={24} sm={12}>
+                {/* ── Blog Categories ── */}
+                <SectionCard
+                  icon={<AppstoreOutlined />}
+                  title='Blog Categories'
+                  description='Manage categories for blog posts'
+                >
+                  <BlogTagManagerForm />
+                </SectionCard>
+              </Col>
+            </Row>
 
             {/* ── Save button ── */}
             <div
@@ -645,7 +669,7 @@ const Setting = () => {
                 Save Settings
               </Button>
             </div>
-          </div>
+          </Flex>
         </form>
       </div>
     </div>

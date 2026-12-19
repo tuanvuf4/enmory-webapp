@@ -127,9 +127,9 @@ export const BilingualReader: React.FC<BilingualReaderProps> = ({
                     style={{
                       background: token.colorFillAlter,
                       borderLeft: `3px solid ${token.colorSuccess}`,
-                      borderTop: `1px solid ${token.colorBorderSecondary}`,
-                      borderRight: `1px solid ${token.colorBorderSecondary}`,
-                      borderBottom: `1px solid ${token.colorBorderSecondary}`,
+                      borderTop: `1px solid ${token.colorBorder}`,
+                      borderRight: `1px solid ${token.colorBorder}`,
+                      borderBottom: `1px solid ${token.colorBorder}`,
                       borderRadius: '0 8px 8px 0',
                     }}
                   >

@@ -39,7 +39,7 @@ export const SentenceDiffView: React.FC<ISentenceDiffViewProps> = ({
       className={`${styles.diffContainer} ${compact ? styles.diffContainerCompact : ''} ${className || ''}`}
       style={{
         backgroundColor: token.colorFillAlter,
-        border: `1px solid ${token.colorBorderSecondary}`,
+        border: `1px solid ${token.colorBorder}`,
         ...style,
       }}
     >

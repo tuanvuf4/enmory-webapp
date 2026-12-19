@@ -94,7 +94,7 @@ export const WordLookupContent: React.FC<IWordLookupContentProps> = ({
       <div
         className='flex justify-between items-center'
         style={{
-          border: data.itemId ? 'none' : `1px dashed ${token.colorBorderSecondary}`,
+          border: data.itemId ? 'none' : `1px dashed ${token.colorBorder}`,
           width: '100%',
         }}
       >

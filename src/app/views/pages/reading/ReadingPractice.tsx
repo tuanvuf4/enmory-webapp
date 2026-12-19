@@ -304,7 +304,7 @@ export const ReadingPractice: React.FC<ReadingPracticeProps> = ({ test, onBack, 
                                 padding: '8px 12px',
                                 borderRadius: token.borderRadius,
                                 border: `1px solid ${
-                                  isSelected ? token.colorPrimary : token.colorBorderSecondary
+                                  isSelected ? token.colorPrimary : token.colorBorder
                                 }`,
                                 background: isSelected ? token.colorPrimaryBg : 'transparent',
                               }}

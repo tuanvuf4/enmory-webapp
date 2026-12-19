@@ -199,10 +199,10 @@ export const SyncChangeModal: React.FC<SyncChangeModalProps> = ({
           icon={<UserOutlined />}
           onClick={() => {
             notification.destroy(SYNC_ERROR_NOTIF_KEY)
-            navigate('/profile')
+            navigate('/setting')
           }}
         >
-          Vào Profile
+          Vào Setting
         </Button>
       ),
     })

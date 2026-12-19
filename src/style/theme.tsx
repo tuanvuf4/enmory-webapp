@@ -138,6 +138,7 @@ export const appTheme: ThemeConfig = {
     colorBgLayout: '#f4f3ff',
     colorBgContainer: 'rgba(255, 255, 255, 0.85)',
     colorBorder: 'rgba(99, 102, 241, 0.16)',
+    colorBorderSecondary: 'rgba(99, 102, 241, 0.16)',
     fontSizeHeading1: 30,
     fontSizeHeading2: 26,
     fontSizeHeading3: 20,
@@ -153,8 +154,7 @@ export const appTheme: ThemeConfig = {
     sizeUnit: 4,
     sizeStep: 4,
     lineHeight: 1.5,
-    borderRadius: 16,
-    borderRadiusLG: 24,
+    borderRadius: 8,
     fontFamily:
       "'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
     // fontFamily:
@@ -230,8 +230,7 @@ export const appTheme: ThemeConfig = {
       colorBgElevated: '#ffffff',
     },
     Card: {
-      borderRadius: 14,
-      borderRadiusLG: 14,
+      borderRadius: 8,
       colorBgContainer: '#ffffff',
       colorBorder: '#dddff2',
       colorBorderSecondary: '#dddff2',
@@ -264,8 +263,7 @@ export const appTheme: ThemeConfig = {
       borderRadius: 8,
     },
     Alert: {
-      borderRadius: 12,
-      borderRadiusLG: 12,
+      borderRadius: 8,
       defaultPadding: '10px 16px',
       withDescriptionPadding: '14px 18px',
       withDescriptionIconSize: 22,
@@ -430,6 +428,7 @@ export const appDarkTheme: ThemeConfig = {
     colorBgContainer: 'rgba(22, 26, 56, 0.72)',
     colorBgElevated: '#161a38',
     colorBorder: 'rgba(255, 255, 255, 0.1)',
+    colorBorderSecondary: 'rgba(255, 255, 255, 0.1)',
     colorFill: 'rgba(99, 102, 241, 0.12)',
     colorFillSecondary: 'rgba(99, 102, 241, 0.08)',
     colorFillTertiary: 'rgba(255, 255, 255, 0.04)',
@@ -448,8 +447,7 @@ export const appDarkTheme: ThemeConfig = {
     sizeUnit: 4,
     sizeStep: 4,
     lineHeight: 1.5,
-    borderRadius: 16,
-    borderRadiusLG: 24,
+    borderRadius: 8,
     fontFamily:
       "'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
     // fontFamily:
@@ -536,8 +534,7 @@ export const appDarkTheme: ThemeConfig = {
       colorBgContainer: 'transparent',
     },
     Card: {
-      borderRadius: 14,
-      borderRadiusLG: 14,
+      borderRadius: 8,
       colorBgContainer: 'rgba(23, 27, 69, 0.8)',
       colorBorder: 'rgba(130, 115, 255, 0.14)',
       colorBorderSecondary: 'rgba(130, 115, 255, 0.14)',
@@ -574,8 +571,7 @@ export const appDarkTheme: ThemeConfig = {
       gradientToColor: 'rgba(130, 115, 255, 0.12)',
     },
     Alert: {
-      borderRadius: 12,
-      borderRadiusLG: 12,
+      borderRadius: 8,
       defaultPadding: '10px 16px',
       withDescriptionPadding: '14px 18px',
       withDescriptionIconSize: 22,

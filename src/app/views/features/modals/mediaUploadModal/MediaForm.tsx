@@ -801,7 +801,7 @@ export const MediaForm: React.FC<IMediaFormProps> = ({ onCancel, onConfirm, trac
               padding: '12px 16px',
               background: token.colorFillQuaternary,
               borderRadius: 10,
-              border: `1px solid ${token.colorBorderSecondary}`,
+              border: `1px solid ${token.colorBorder}`,
             }}
           >
             <Flex justify='space-between' align='center' wrap='wrap' gap={8}>

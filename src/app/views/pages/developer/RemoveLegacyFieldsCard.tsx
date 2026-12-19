@@ -1032,7 +1032,7 @@ export const RemoveLegacyFieldsCard: React.FC = () => {
           size='small'
           style={{
             background: token.colorFillAlter,
-            borderColor: token.colorBorderSecondary,
+            borderColor: token.colorBorder,
             marginTop: 4,
           }}
           bodyStyle={{ padding: '12px 14px' }}

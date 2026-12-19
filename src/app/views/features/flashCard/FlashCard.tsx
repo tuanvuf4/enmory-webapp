@@ -727,7 +727,7 @@ export const FlashCard: React.FC = () => {
                     className={clsx(styles.itemCard, card.isMastered && styles.mastered)}
                     style={{
                       backgroundColor: token.colorBgContainer,
-                      borderColor: card.isMastered ? token.colorBorderSecondary : token.colorBorder,
+                      borderColor: card.isMastered ? token.colorBorder : token.colorBorder,
                     }}
                   >
                     <div className={styles.itemRow}>

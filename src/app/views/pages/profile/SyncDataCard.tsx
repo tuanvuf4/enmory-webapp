@@ -715,7 +715,7 @@ export const SyncDataCard: React.FC = () => {
       {/* Overview Table comparing Local DB and Cloud Server */}
       <div
         style={{
-          border: `1px solid ${token.colorBorderSecondary}`,
+          border: `1px solid ${token.colorBorder}`,
           borderRadius: token.borderRadiusLG,
           overflow: 'hidden',
           marginBottom: token.size,

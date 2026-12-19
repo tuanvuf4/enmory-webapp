@@ -13,7 +13,6 @@ import {
   ListeningChart,
 } from '@/views/features/chart'
 import { PageTitle } from '@/views/components/pageTitle/PageTitle'
-import { SyncDataCard } from '../profile/SyncDataCard'
 
 const Statistic = () => {
   const { token } = theme.useToken()
@@ -58,8 +57,6 @@ const Statistic = () => {
       <Space direction='vertical' size={token.size * 1.5} className={appStyle.full}>
         {/* Top KPI Summary Stats Row */}
         <SummaryStats key={`summary-${refreshKey}`} />
-
-        <SyncDataCard />
 
         {/* Row 1: Growth timeline & Category Overview */}
         <Row justify='start' align='stretch' gutter={[token.size * 1.5, token.size * 1.5]}>

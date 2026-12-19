@@ -24,6 +24,7 @@ export const AppLayout: React.FC<PropsWithChildren> = (props) => {
     location.pathname === '/listening' ||
     location.pathname === '/reading' ||
     location.pathname === '/library' ||
+    location.pathname === '/profile' ||
     location.pathname === '/test' ||
     location.pathname === '/blog' ||
     location.pathname.startsWith('/setting')

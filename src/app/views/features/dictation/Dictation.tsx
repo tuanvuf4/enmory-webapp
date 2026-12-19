@@ -1413,7 +1413,7 @@ export const Dictation: React.FC<IDictationProps> = ({
                 className={styles.reviewCard}
                 style={{
                   backgroundColor: token.colorBgContainer,
-                  borderColor: token.colorBorderSecondary,
+                  borderColor: token.colorBorder,
                 }}
               >
                 {/* Header */}

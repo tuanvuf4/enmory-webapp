@@ -337,7 +337,7 @@ export const ListeningChart: React.FC<IProps> = ({ title = 'Dictation' }) => {
                   background: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.02)',
                   borderRadius: 10,
                   padding: '12px 14px',
-                  border: `1px solid ${token.colorBorderSecondary}`,
+                  border: `1px solid ${token.colorBorder}`,
                 }}
               >
                 <AntStatistic
@@ -354,7 +354,7 @@ export const ListeningChart: React.FC<IProps> = ({ title = 'Dictation' }) => {
                   background: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.02)',
                   borderRadius: 10,
                   padding: '12px 14px',
-                  border: `1px solid ${token.colorBorderSecondary}`,
+                  border: `1px solid ${token.colorBorder}`,
                 }}
               >
                 <AntStatistic
@@ -371,7 +371,7 @@ export const ListeningChart: React.FC<IProps> = ({ title = 'Dictation' }) => {
                   background: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.02)',
                   borderRadius: 10,
                   padding: '12px 14px',
-                  border: `1px solid ${token.colorBorderSecondary}`,
+                  border: `1px solid ${token.colorBorder}`,
                 }}
               >
                 <AntStatistic
@@ -389,7 +389,7 @@ export const ListeningChart: React.FC<IProps> = ({ title = 'Dictation' }) => {
                   background: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.02)',
                   borderRadius: 10,
                   padding: '12px 14px',
-                  border: `1px solid ${token.colorBorderSecondary}`,
+                  border: `1px solid ${token.colorBorder}`,
                 }}
               >
                 <AntStatistic

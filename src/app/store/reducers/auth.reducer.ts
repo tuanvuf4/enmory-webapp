@@ -69,6 +69,8 @@ export const signInWithGoogle = createAsyncThunk(
       const result = await firebaseAuthService.signInWithGoogle()
       const userProfile = await firebaseAuthService.getUserProfile(result.user.uid)
 
+      console.log(`*** userProfile *** `, userProfile)
+
       return userProfile
     } catch (error: any) {
       return rejectWithValue(error.message || 'Failed to sign in with Google')

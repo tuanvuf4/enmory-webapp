@@ -492,7 +492,7 @@ export const Test = () => {
                     icon={<RobotOutlined />}
                     onClick={() => setIsAiModalOpen(true)}
                   >
-                    Tạo đề bằng AI
+                    Tạo đề
                   </Button>
                 )}
               </Space>

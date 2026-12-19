@@ -27,7 +27,7 @@ export const AppFooter = () => {
   }, [])
 
   return (
-    <Layout.Footer className='sticky bottom-0 w-full !py-0 !px-4' style={{ zIndex: 999 }}>
+    <Layout.Footer className='sticky bottom-0 w-full !p-0' style={{ zIndex: 999 }}>
       <div ref={footerRef}>{isAuth && <PlayerDock />}</div>
     </Layout.Footer>
   )

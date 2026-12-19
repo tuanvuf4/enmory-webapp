@@ -13,8 +13,8 @@
 
 .floatingRail {
   position: sticky;
-  top: 16px;
-  height: calc(100vh - 32px);
+  top: 50px;
+  height: calc(100vh - 200px);
   width: 72px;
   flex-shrink: 0;
   margin: 16px 0 16px 16px;
@@ -58,12 +58,13 @@
   flex: 1;
   min-width: 0;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   min-height: 100vh;
   background: transparent !important;
 
   @media (max-width: 991px) {
     min-height: auto;
+    flex-direction: column;
   }
 }
 

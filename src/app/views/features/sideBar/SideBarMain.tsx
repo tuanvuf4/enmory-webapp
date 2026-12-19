@@ -7,6 +7,7 @@ import {
   InfoCircleOutlined,
   LoginOutlined,
   PoweroffOutlined,
+  ReadOutlined,
   SettingOutlined,
   UserAddOutlined,
   UserOutlined,
@@ -18,7 +19,6 @@ import {
   Mic,
   MicAudioLines,
   Moon,
-  Newspaper,
   PlayingCardsFan,
   RefreshCcw,
   Sun,
@@ -65,7 +65,7 @@ export const SideBarMain: React.FC = () => {
         },
         // { key: 'reading', path: '/reading', label: 'Reading', icon: <FileTextOutlined /> },
         { key: 'test', path: '/test', label: 'Test Center', icon: <Crown /> },
-        { key: 'blog', path: '/blog', label: 'Blog', icon: <Newspaper /> },
+        // { key: 'blog', path: '/blog', label: 'Blog', icon: <Newspaper /> },
       ]
     : [
         { key: 'login', path: '/login', label: 'Login', icon: <LoginOutlined /> },
@@ -82,6 +82,10 @@ export const SideBarMain: React.FC = () => {
     switch (e.key) {
       case 'profile':
         setIsProfileModalOpen(true)
+        break
+
+      case 'blog':
+        navigate('/blog')
         break
 
       case 'statistics':
@@ -110,6 +114,7 @@ export const SideBarMain: React.FC = () => {
 
   const menu: MenuProps['items'] = [
     { key: 'profile', label: 'Profile', icon: <UserOutlined /> },
+    { key: 'blog', label: 'Blog', icon: <ReadOutlined /> },
     { key: 'statistics', label: 'Statistics', icon: <BarChartOutlined /> },
     { key: 'setting', label: 'Setting', icon: <SettingOutlined /> },
     ...(import.meta.env.DEV || user?.configuration?.role === 'admin'

@@ -1,5 +1,4 @@
 import React from 'react'
-import { useSelector } from '@/core/hooks/redux'
 import { Col, Row, Space, theme } from 'antd'
 import appStyle from '@/style/appStyle.module.scss'
 import { SearchItemForm } from '../searchItemForm'
@@ -11,10 +10,6 @@ interface IProps {
 
 export const Toolbar = ({ formSearch = <SearchItemForm />, pagination }: IProps) => {
   const { token } = theme.useToken()
-
-  const { isShowSearchFormItem } = useSelector((state) => state.setting)
-
-  if (!isShowSearchFormItem) return null
 
   return (
     <Space direction='vertical' size={[token.size, token.size]} className={appStyle.full}>

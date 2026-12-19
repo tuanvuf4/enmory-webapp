@@ -61,14 +61,16 @@ export const AppLayout: React.FC<PropsWithChildren> = (props) => {
   return (
     <>
       <Layout className={styles.wrapper}>
-        <aside className={styles.floatingRail}>
-          <SideBarMain />
-        </aside>
-
         <Layout className={styles.mainShell}>
-          <AppHeader />
+          {/* <Sider> */}
+          <aside className={styles.floatingRail}>
+            <SideBarMain />
+          </aside>
+          {/* </Sider> */}
 
           <Content className={styles.contentStyle}>
+            <AppHeader />
+
             <div className={styles.main}>
               {hideRightSidebar ? (
                 props.children
@@ -84,10 +86,10 @@ export const AppLayout: React.FC<PropsWithChildren> = (props) => {
               )}
             </div>
           </Content>
-
-          <AppFooter />
         </Layout>
       </Layout>
+
+      <AppFooter />
 
       <LoadingBar />
     </>

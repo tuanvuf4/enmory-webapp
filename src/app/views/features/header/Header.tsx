@@ -11,35 +11,27 @@ interface IAppHeader {
 export const AppHeader = ({ styles }: IAppHeader) => {
   const { token } = theme.useToken()
   const { isAuth } = useSelector((state) => state.auth)
-  const { themeMode } = useSelector((state) => state.setting)
 
   const navigate = useNavigate()
-
-  const isDark = themeMode === 'dark'
 
   return (
     <header
       style={{
-        padding: '8px 16px 0',
         maxWidth: 1480,
         width: '100%',
         margin: '0 auto',
+        position: 'sticky',
+        top: 0,
+        zIndex: 999,
         ...styles,
       }}
     >
       <div
         style={{
           borderRadius: 8,
-          padding: '8px',
+          padding: '12px 16px',
           backdropFilter: 'blur(20px)',
           WebkitBackdropFilter: 'blur(20px)',
-          background: isDark ? 'rgba(18, 21, 48, 0.72)' : 'rgba(255, 255, 255, 0.78)',
-          border: isDark
-            ? '1px solid rgba(255, 255, 255, 0.1)'
-            : '1px solid rgba(99, 102, 241, 0.14)',
-          boxShadow: isDark
-            ? '0 10px 32px rgba(0, 0, 0, 0.3)'
-            : '0 8px 28px rgba(79, 70, 229, 0.08)',
         }}
       >
         {isAuth ? (

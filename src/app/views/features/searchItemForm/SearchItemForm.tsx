@@ -451,8 +451,8 @@ export const SearchItemForm: React.FC<ISearchFormComp> = ({ filter = true, reset
           menu={{ items: addNewType, onClick: handleAddMenuClick }}
           placement='bottomRight'
         >
-          <Button type='primary' shape='round' icon={<PlusOutlined />}>
-            Add
+          <Button type='primary' icon={<PlusOutlined />}>
+            <span className={appStyle.fromTablet}>Add</span>
           </Button>
         </Dropdown>
       </form>

@@ -1855,7 +1855,7 @@ export const Developer: React.FC = () => {
   )
 
   return (
-    <div className={appStyle.containerFluid}>
+    <>
       <div
         style={{
           display: 'flex',
@@ -3277,7 +3277,7 @@ export const Developer: React.FC = () => {
           },
         ]}
       />
-    </div>
+    </>
   )
 }
 

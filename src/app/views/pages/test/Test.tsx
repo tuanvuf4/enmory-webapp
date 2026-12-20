@@ -29,7 +29,6 @@ import {
   SyncOutlined,
   TrophyOutlined,
 } from '@ant-design/icons'
-import appStyle from '@/style/appStyle.module.scss'
 import { PageTitle } from '@/views/components/pageTitle/PageTitle'
 import { useSelector } from '@/core/hooks'
 import { IToeicAttempt, IToeicExam, TOEIC_PARTS_META, ToeicPartNumber } from '@/models/toeic.model'
@@ -456,7 +455,7 @@ export const Test = () => {
   }
 
   return (
-    <div className={appStyle.container}>
+    <>
       <PageTitle content='Take a test!' />
 
       {viewMode === 'list' && (
@@ -644,7 +643,7 @@ export const Test = () => {
           }}
         />
       )}
-    </div>
+    </>
   )
 }
 

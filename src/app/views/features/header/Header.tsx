@@ -3,6 +3,8 @@ import { Button, Space, theme } from 'antd'
 import { useNavigate } from 'react-router-dom'
 import { useSelector } from '@/core/hooks'
 import { Toolbar } from '../toolbar'
+import appStyle from '@/style/appStyle.module.scss'
+import clsx from 'clsx'
 
 interface IAppHeader {
   styles?: CSSProperties
@@ -16,22 +18,21 @@ export const AppHeader = ({ styles }: IAppHeader) => {
 
   return (
     <header
+      className={clsx(appStyle.container)}
       style={{
-        maxWidth: 1480,
-        width: '100%',
-        margin: '0 auto',
         position: 'sticky',
         top: 0,
         zIndex: 999,
+        paddingTop: '12px',
+        paddingBottom: '12px',
         ...styles,
       }}
     >
       <div
+        className={appStyle.box}
         style={{
-          borderRadius: 8,
+          borderRadius: 40,
           padding: '12px 16px',
-          backdropFilter: 'blur(20px)',
-          WebkitBackdropFilter: 'blur(20px)',
         }}
       >
         {isAuth ? (

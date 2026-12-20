@@ -46,58 +46,56 @@ export const Listening = () => {
 
   return (
     <>
-      <div className={appStyle.container}>
-        <PageTitle content={'Listening'} />
+      <PageTitle content={'Listening'} />
 
-        <Row gutter={[token.size, token.size]}>
-          <Col span={24} md={16}>
-            <Space direction={'vertical'} size={token.size} className={`${appStyle.full}`}>
-              <Widget>
-                <Typography.Title level={4} style={{ color: token.colorPrimary, margin: 0 }}>
-                  {tracks.findIndex((t) => t.id === currentTrack?.id) !== -1
-                    ? tracks.find((t) => t.id === currentTrack?.id)?.title
-                    : 'No track selected'}
-                </Typography.Title>
+      <Row gutter={[token.size, token.size]}>
+        <Col span={24} md={16}>
+          <Space direction={'vertical'} size={token.size} className={`${appStyle.full}`}>
+            <Widget>
+              <Typography.Title level={4} style={{ color: token.colorPrimary, margin: 0 }}>
+                {tracks.findIndex((t) => t.id === currentTrack?.id) !== -1
+                  ? tracks.find((t) => t.id === currentTrack?.id)?.title
+                  : 'No track selected'}
+              </Typography.Title>
 
-                <div
-                  className={appStyle.article}
-                  dangerouslySetInnerHTML={{
-                    __html: currentTrack?.description || 'No description available',
-                  }}
-                />
+              <div
+                className={appStyle.article}
+                dangerouslySetInnerHTML={{
+                  __html: currentTrack?.description || 'No description available',
+                }}
+              />
 
-                {currentTrack?.tags && currentTrack?.tags?.length > 0 && (
-                  <Tags label={'Tags'} searchBy={'tags'} tags={currentTrack?.tags} />
-                )}
+              {currentTrack?.tags && currentTrack?.tags?.length > 0 && (
+                <Tags label={'Tags'} searchBy={'tags'} tags={currentTrack?.tags} />
+              )}
 
-                {currentTrack?.relation && currentTrack?.relation?.length > 0 && (
-                  <Tags label={'Relation'} tags={currentTrack?.relation} />
-                )}
-              </Widget>
+              {currentTrack?.relation && currentTrack?.relation?.length > 0 && (
+                <Tags label={'Relation'} tags={currentTrack?.relation} />
+              )}
+            </Widget>
 
-              {/* Classification of transcript into words, phrases, collocations by difficulty A1 -> C2 */}
-              <Widget>
-                <TranscriptVocabTabs
-                  track={currentTrack}
-                  transcript={currentTrack?.transcript || ''}
-                />
-              </Widget>
-            </Space>
-          </Col>
+            {/* Classification of transcript into words, phrases, collocations by difficulty A1 -> C2 */}
+            <Widget>
+              <TranscriptVocabTabs
+                track={currentTrack}
+                transcript={currentTrack?.transcript || ''}
+              />
+            </Widget>
+          </Space>
+        </Col>
 
-          <Col span={24} md={8}>
-            <Space direction={'vertical'} size={token.size} className={`${appStyle.full}`}>
-              <Widget styles={{ wrapper: { padding: 0, borderRadius: 4 } }}>
-                <TrackList />
-              </Widget>
+        <Col span={24} md={8}>
+          <Space direction={'vertical'} size={token.size} className={`${appStyle.full}`}>
+            <Widget styles={{ wrapper: { padding: 0, borderRadius: 4 } }}>
+              <TrackList />
+            </Widget>
 
-              <Widget styles={{ wrapper: { padding: 0, borderRadius: 4 } }}>
-                <LiveTranscript />
-              </Widget>
-            </Space>
-          </Col>
-        </Row>
-      </div>
+            <Widget styles={{ wrapper: { padding: 0, borderRadius: 4 } }}>
+              <LiveTranscript />
+            </Widget>
+          </Space>
+        </Col>
+      </Row>
     </>
   )
 }

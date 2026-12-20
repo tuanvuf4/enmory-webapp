@@ -6,6 +6,7 @@ import clsx from 'clsx'
 import { SyncDataCard } from './SyncDataCard'
 import Statistic from '../statistic/Statistic'
 import { ProfileOutlined } from '@ant-design/icons'
+import { PageTitle } from '@/views/components/pageTitle/PageTitle'
 
 const Profile = () => {
   const { token } = theme.useToken()
@@ -13,7 +14,9 @@ const Profile = () => {
   const { user } = useSelector((state) => state.auth)
 
   return (
-    <div className={appStyle.container}>
+    <>
+      <PageTitle content='Profile' />
+
       <div className={clsx(appStyle.bodyContent)}>
         <Row gutter={[token.size * 1.5, token.size * 1.5]} style={{ marginTop: token.size * 1.5 }}>
           <Col xs={24} md={8}>
@@ -63,7 +66,7 @@ const Profile = () => {
 
         <Statistic />
       </div>
-    </div>
+    </>
   )
 }
 

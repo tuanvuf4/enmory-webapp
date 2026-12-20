@@ -22,7 +22,6 @@ import { usePrompt } from '@/helpers/hooks'
 import { useBlogCategoryModal } from '@/helpers/hooks/useBlogCategoryModal'
 import { useBlogModal } from '@/helpers/hooks/useBlogModal'
 import { IBlogCategory, formatBlogCategoryValue } from '@/services/firebase/api/blogCategories.api'
-import appStyle from '@/style/appStyle.module.scss'
 import { NotFound, PageTitle } from '@/views/components'
 import { BlogTagList } from '@/views/components/blogTagList/BlogTagList'
 import { BlogItem } from '@/views/components/blogItem/BlogItem'
@@ -166,206 +165,204 @@ export const Blog = () => {
 
   return (
     <>
-      <div className={appStyle.containerMd}>
-        <PageTitle content='Blog' />
+      <PageTitle content='Blog' />
 
-        <Space size={token.size} direction='vertical' style={{ width: '100%' }}>
-          {/* Toolbar */}
-          <Flex justify='space-between' align='center' gap={token.sizeSM} wrap='wrap'>
-            {/* Left actions */}
-            <Flex align='center' gap={token.sizeSM} wrap='wrap' style={{ flex: 1, minWidth: 260 }}>
-              <Tooltip title='New post'>
-                <Button
-                  type='primary'
-                  icon={<PlusOutlined />}
-                  onClick={() =>
-                    openBlogModal('add', {
-                      description: '',
-                      title: '',
-                      relation: [],
-                      tags: selectedTag ? [selectedTag] : [],
-                    })
-                  }
-                >
-                  New
-                </Button>
-              </Tooltip>
-
-              <Tooltip title='Blog tags'>
-                <Button icon={<TagsOutlined />} onClick={() => setShowCategoryModal(true)}>
-                  Tags
-                </Button>
-              </Tooltip>
-            </Flex>
-
-            {/* Right: view toggle + post count */}
-            <Flex align='center' gap={token.sizeSM}>
-              <Input
-                placeholder='Tìm kiếm bài viết...'
-                prefix={<SearchOutlined style={{ color: token.colorTextTertiary }} />}
-                suffix={
-                  <CloseCircleOutlined
-                    style={{ fontSize: 16, cursor: 'pointer' }}
-                    onClick={() => setSearchInput('')}
-                  />
+      <Space size={token.size} direction='vertical' style={{ width: '100%' }}>
+        {/* Toolbar */}
+        <Flex justify='space-between' align='center' gap={token.sizeSM} wrap='wrap'>
+          {/* Left actions */}
+          <Flex align='center' gap={token.sizeSM} wrap='wrap' style={{ flex: 1, minWidth: 260 }}>
+            <Tooltip title='New post'>
+              <Button
+                type='primary'
+                icon={<PlusOutlined />}
+                onClick={() =>
+                  openBlogModal('add', {
+                    description: '',
+                    title: '',
+                    relation: [],
+                    tags: selectedTag ? [selectedTag] : [],
+                  })
                 }
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                style={{ width: 260, maxWidth: '100%' }}
-              />
-            </Flex>
+              >
+                New
+              </Button>
+            </Tooltip>
+
+            <Tooltip title='Blog tags'>
+              <Button icon={<TagsOutlined />} onClick={() => setShowCategoryModal(true)}>
+                Tags
+              </Button>
+            </Tooltip>
           </Flex>
 
-          {/* Tag filter bar */}
-          <Flex
-            gap={token.sizeXS}
-            wrap='wrap'
-            align='center'
-            style={{
-              padding: `${token.sizeXS}px ${token.sizeSM}px`,
-              background: token.colorFillQuaternary,
-              borderRadius: token.borderRadiusLG,
-            }}
+          {/* Right: view toggle + post count */}
+          <Flex align='center' gap={token.sizeSM}>
+            <Input
+              placeholder='Tìm kiếm bài viết...'
+              prefix={<SearchOutlined style={{ color: token.colorTextTertiary }} />}
+              suffix={
+                <CloseCircleOutlined
+                  style={{ fontSize: 16, cursor: 'pointer' }}
+                  onClick={() => setSearchInput('')}
+                />
+              }
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              style={{ width: 260, maxWidth: '100%' }}
+            />
+          </Flex>
+        </Flex>
+
+        {/* Tag filter bar */}
+        <Flex
+          gap={token.sizeXS}
+          wrap='wrap'
+          align='center'
+          style={{
+            padding: `${token.sizeXS}px ${token.sizeSM}px`,
+            background: token.colorFillQuaternary,
+            borderRadius: token.borderRadiusLG,
+          }}
+        >
+          <Badge
+            count={!selectedTag ? totalCount : 0}
+            size='small'
+            color={token.colorPrimary}
+            overflowCount={999}
           >
-            <Badge
-              count={!selectedTag ? totalCount : 0}
-              size='small'
-              color={token.colorPrimary}
-              overflowCount={999}
+            <CheckableTag
+              key='all'
+              checked={!selectedTag}
+              onChange={() => handleSelectTag(undefined)}
             >
+              All
+            </CheckableTag>
+          </Badge>
+
+          {cats.map((cat) => {
+            const catVal = getCatValue(cat)
+            const checked = isCatChecked(cat)
+            return (
               <CheckableTag
-                key='all'
-                checked={!selectedTag}
-                onChange={() => handleSelectTag(undefined)}
+                key={catVal || cat.name}
+                checked={checked}
+                onChange={(isChecked) => handleSelectTag(isChecked ? catVal : undefined)}
               >
-                All
+                {cat.name}
               </CheckableTag>
-            </Badge>
+            )
+          })}
 
-            {cats.map((cat) => {
-              const catVal = getCatValue(cat)
-              const checked = isCatChecked(cat)
-              return (
-                <CheckableTag
-                  key={catVal || cat.name}
-                  checked={checked}
-                  onChange={(isChecked) => handleSelectTag(isChecked ? catVal : undefined)}
-                >
-                  {cat.name}
-                </CheckableTag>
-              )
-            })}
+          {selectedTag && !cats.some((cat) => isCatChecked(cat)) && (
+            <CheckableTag
+              key={selectedTag}
+              checked={true}
+              onChange={() => handleSelectTag(undefined)}
+            >
+              {selectedTag}
+            </CheckableTag>
+          )}
+        </Flex>
 
-            {selectedTag && !cats.some((cat) => isCatChecked(cat)) && (
-              <CheckableTag
-                key={selectedTag}
-                checked={true}
-                onChange={() => handleSelectTag(undefined)}
-              >
-                {selectedTag}
-              </CheckableTag>
-            )}
-          </Flex>
+        {/* Blog grid / list */}
+        <Spin spinning={isLoadingBlogs}>
+          {blogsError && (
+            <div className='flex items-center justify-center p-4' style={{ minHeight: 400 }}>
+              <NotFound
+                classNames={{ container: 'justify-center gap-4' }}
+                label={
+                  <h2 className='m-0'>
+                    Error loading blog posts: {(blogsError as Error)?.message || 'Unknown error'}
+                  </h2>
+                }
+                button={
+                  <Button variant='solid' type='primary' onClick={() => window.location.reload()}>
+                    Retry
+                  </Button>
+                }
+              />
+            </div>
+          )}
 
-          {/* Blog grid / list */}
-          <Spin spinning={isLoadingBlogs}>
-            {blogsError && (
+          {!blogsError && blogs.length > 0 ? (
+            <Row gutter={[token.size, token.size]} className='my-4'>
+              {blogs.map((blog) => (
+                <Col {...colSpan} key={blog.id || Math.random()}>
+                  <Widget styles={{ wrapper: { height: '100%' }, content: { height: '100%' } }}>
+                    <BlogItem
+                      id={blog.id}
+                      title={blog.title}
+                      description={blog.description}
+                      created_date={blog.created_date}
+                      last_update={blog.last_update}
+                      relation={blog.relation}
+                      tags={blog.tags}
+                      compact={false}
+                    />
+                  </Widget>
+                </Col>
+              ))}
+            </Row>
+          ) : (
+            !blogsError && (
               <div className='flex items-center justify-center p-4' style={{ minHeight: 400 }}>
                 <NotFound
-                  classNames={{ container: 'justify-center gap-4' }}
+                  vertical={true}
                   label={
                     <h2 className='m-0'>
-                      Error loading blog posts: {(blogsError as Error)?.message || 'Unknown error'}
+                      {debouncedKeyword
+                        ? `Không tìm thấy bài viết nào khớp với "${debouncedKeyword}"${
+                            selectedTagName || selectedTag
+                              ? ` trong thẻ "${selectedTagName || selectedTag}"`
+                              : ''
+                          }`
+                        : selectedTag
+                          ? `No blog posts found with tag "${selectedTagName || selectedTag}"`
+                          : 'No blog posts yet'}
                     </h2>
                   }
                   button={
-                    <Button variant='solid' type='primary' onClick={() => window.location.reload()}>
-                      Retry
-                    </Button>
+                    debouncedKeyword ? (
+                      <Button variant='solid' type='primary' onClick={() => setSearchInput('')}>
+                        Xóa tìm kiếm
+                      </Button>
+                    ) : (
+                      <Button
+                        variant='solid'
+                        type='primary'
+                        onClick={() =>
+                          openBlogModal('add', {
+                            description: '',
+                            title: '',
+                            relation: [],
+                            tags: selectedTag ? [selectedTag] : [],
+                          })
+                        }
+                      >
+                        Create your first post
+                      </Button>
+                    )
                   }
                 />
               </div>
-            )}
-
-            {!blogsError && blogs.length > 0 ? (
-              <Row gutter={[token.size, token.size]} className='my-4'>
-                {blogs.map((blog) => (
-                  <Col {...colSpan} key={blog.id || Math.random()}>
-                    <Widget styles={{ wrapper: { height: '100%' }, content: { height: '100%' } }}>
-                      <BlogItem
-                        id={blog.id}
-                        title={blog.title}
-                        description={blog.description}
-                        created_date={blog.created_date}
-                        last_update={blog.last_update}
-                        relation={blog.relation}
-                        tags={blog.tags}
-                        compact={false}
-                      />
-                    </Widget>
-                  </Col>
-                ))}
-              </Row>
-            ) : (
-              !blogsError && (
-                <div className='flex items-center justify-center p-4' style={{ minHeight: 400 }}>
-                  <NotFound
-                    vertical={true}
-                    label={
-                      <h2 className='m-0'>
-                        {debouncedKeyword
-                          ? `Không tìm thấy bài viết nào khớp với "${debouncedKeyword}"${
-                              selectedTagName || selectedTag
-                                ? ` trong thẻ "${selectedTagName || selectedTag}"`
-                                : ''
-                            }`
-                          : selectedTag
-                            ? `No blog posts found with tag "${selectedTagName || selectedTag}"`
-                            : 'No blog posts yet'}
-                      </h2>
-                    }
-                    button={
-                      debouncedKeyword ? (
-                        <Button variant='solid' type='primary' onClick={() => setSearchInput('')}>
-                          Xóa tìm kiếm
-                        </Button>
-                      ) : (
-                        <Button
-                          variant='solid'
-                          type='primary'
-                          onClick={() =>
-                            openBlogModal('add', {
-                              description: '',
-                              title: '',
-                              relation: [],
-                              tags: selectedTag ? [selectedTag] : [],
-                            })
-                          }
-                        >
-                          Create your first post
-                        </Button>
-                      )
-                    }
-                  />
-                </div>
-              )
-            )}
-          </Spin>
-
-          {/* Pagination */}
-          {totalCount > PAGE_SIZE && (
-            <Flex justify='center' style={{ marginTop: token.sizeLG }}>
-              <Pagination
-                current={page + 1}
-                pageSize={PAGE_SIZE}
-                total={totalCount}
-                showSizeChanger={false}
-                onChange={(newPage) => setPage(newPage - 1)}
-              />
-            </Flex>
+            )
           )}
-        </Space>
-      </div>
+        </Spin>
+
+        {/* Pagination */}
+        {totalCount > PAGE_SIZE && (
+          <Flex justify='center' style={{ marginTop: token.sizeLG }}>
+            <Pagination
+              current={page + 1}
+              pageSize={PAGE_SIZE}
+              total={totalCount}
+              showSizeChanger={false}
+              onChange={(newPage) => setPage(newPage - 1)}
+            />
+          </Flex>
+        )}
+      </Space>
 
       {/* Blog Category/Tags Modal */}
       <Modal

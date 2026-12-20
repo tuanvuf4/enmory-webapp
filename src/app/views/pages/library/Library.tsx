@@ -1,4 +1,3 @@
-import appStyle from '@/style/appStyle.module.scss'
 import { EViewMode } from '@/models/app.model'
 import { theme, Row, Col, Flex, Space, Button, Typography } from 'antd'
 import { useEffect } from 'react'
@@ -75,100 +74,98 @@ export const Library: React.FC = () => {
     <>
       {isLoading && <Loading show={isLoading} />}
 
-      <div className={appStyle.container}>
-        <Space direction={'vertical'} size={token.size} className={'w-full'}>
-          {!isLoading && listItem.length > 0 && (
-            <Flex align={'center'} justify={'flex-end'}>
-              <Pagination
-                page={page}
-                size={size}
-                total={pagination?.total}
-                totalPage={pagination?.totalPage}
-                options={appSetting.pagination.options}
-                onPageChange={(data) => {
-                  const newParams = new URLSearchParams(searchParams)
-                  newParams.set('page', data.page.toString())
-                  newParams.set('size', data.size.toString())
-                  setSearchParams(newParams)
-                  window.scrollTo({ top: 0, behavior: 'smooth' })
-                }}
-              />
-            </Flex>
-          )}
-
-          {!isLoading && viewMode === EViewMode.GRID && listItem.length > 0 && (
-            <Row gutter={[token.size, token.size * 2]}>
-              {listItem.length > 0 &&
-                listItem.map((item, idx) => {
-                  return (
-                    <Col xs={24} sm={12} md={12} lg={12} xl={8} key={idx}>
-                      <Widget>
-                        <Item data={item} />
-                      </Widget>
-                    </Col>
-                  )
-                })}
-            </Row>
-          )}
-
-          {!isLoading && listItem.length > 0 && (
-            <Flex align={'center'} justify={'flex-end'}>
-              <Pagination
-                page={page}
-                size={size}
-                total={pagination?.total}
-                totalPage={pagination?.totalPage}
-                options={appSetting.pagination.options}
-                onPageChange={(data) => {
-                  const newParams = new URLSearchParams(searchParams)
-                  newParams.set('page', data.page.toString())
-                  newParams.set('size', data.size.toString())
-                  setSearchParams(newParams)
-                  window.scrollTo({ top: 0, behavior: 'smooth' })
-                }}
-              />
-            </Flex>
-          )}
-        </Space>
-
-        {!isLoading && listItem.length === 0 && (
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '60px 20px',
-              textAlign: 'center',
-            }}
-          >
-            {lastSyncTime === null ? (
-              <Space direction='vertical' size='middle' align='center'>
-                <DatabaseOutlined style={{ fontSize: 48, color: token.colorPrimary }} />
-                <Typography.Title level={4} style={{ margin: 0 }}>
-                  No Data
-                </Typography.Title>
-                <Button
-                  type='primary'
-                  size='large'
-                  icon={<CloudSyncOutlined spin={isSyncing} />}
-                  loading={isSyncing}
-                  onClick={() => syncNow(false)}
-                  style={{ marginTop: 8 }}
-                >
-                  Sync
-                </Button>
-              </Space>
-            ) : (
-              <NotFound
-                label={'No data'}
-                classNames={{ container: 'justify-center' }}
-                showButton={false}
-              />
-            )}
-          </div>
+      <Space direction={'vertical'} size={token.size} className={'w-full'}>
+        {!isLoading && listItem.length > 0 && (
+          <Flex align={'center'} justify={'flex-end'}>
+            <Pagination
+              page={page}
+              size={size}
+              total={pagination?.total}
+              totalPage={pagination?.totalPage}
+              options={appSetting.pagination.options}
+              onPageChange={(data) => {
+                const newParams = new URLSearchParams(searchParams)
+                newParams.set('page', data.page.toString())
+                newParams.set('size', data.size.toString())
+                setSearchParams(newParams)
+                window.scrollTo({ top: 0, behavior: 'smooth' })
+              }}
+            />
+          </Flex>
         )}
-      </div>
+
+        {!isLoading && viewMode === EViewMode.GRID && listItem.length > 0 && (
+          <Row gutter={[token.size, token.size * 2]}>
+            {listItem.length > 0 &&
+              listItem.map((item, idx) => {
+                return (
+                  <Col xs={24} sm={12} md={12} lg={12} xl={8} key={idx}>
+                    <Widget>
+                      <Item data={item} />
+                    </Widget>
+                  </Col>
+                )
+              })}
+          </Row>
+        )}
+
+        {!isLoading && listItem.length > 0 && (
+          <Flex align={'center'} justify={'flex-end'}>
+            <Pagination
+              page={page}
+              size={size}
+              total={pagination?.total}
+              totalPage={pagination?.totalPage}
+              options={appSetting.pagination.options}
+              onPageChange={(data) => {
+                const newParams = new URLSearchParams(searchParams)
+                newParams.set('page', data.page.toString())
+                newParams.set('size', data.size.toString())
+                setSearchParams(newParams)
+                window.scrollTo({ top: 0, behavior: 'smooth' })
+              }}
+            />
+          </Flex>
+        )}
+      </Space>
+
+      {!isLoading && listItem.length === 0 && (
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '60px 20px',
+            textAlign: 'center',
+          }}
+        >
+          {lastSyncTime === null ? (
+            <Space direction='vertical' size='middle' align='center'>
+              <DatabaseOutlined style={{ fontSize: 48, color: token.colorPrimary }} />
+              <Typography.Title level={4} style={{ margin: 0 }}>
+                No Data
+              </Typography.Title>
+              <Button
+                type='primary'
+                size='large'
+                icon={<CloudSyncOutlined spin={isSyncing} />}
+                loading={isSyncing}
+                onClick={() => syncNow(false)}
+                style={{ marginTop: 8 }}
+              >
+                Sync
+              </Button>
+            </Space>
+          ) : (
+            <NotFound
+              label={'No data'}
+              classNames={{ container: 'justify-center' }}
+              showButton={false}
+            />
+          )}
+        </div>
+      )}
     </>
   )
 }

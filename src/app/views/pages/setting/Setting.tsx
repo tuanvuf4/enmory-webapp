@@ -347,7 +347,7 @@ const Setting = () => {
   ]
 
   return (
-    <div className={appStyle.container}>
+    <>
       <h2 className={appStyle.pageTitle}>Settings</h2>
 
       <div className={clsx(appStyle.bodyContent)}>
@@ -672,7 +672,7 @@ const Setting = () => {
           </Flex>
         </form>
       </div>
-    </div>
+    </>
   )
 }
 

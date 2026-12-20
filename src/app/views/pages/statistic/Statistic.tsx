@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Col, Row, Space, theme } from 'antd'
+import { Button, Col, Flex, Row, Space, theme } from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
 import appStyle from '@/style/appStyle.module.scss'
 import {
@@ -29,15 +29,7 @@ const Statistic = () => {
 
   return (
     <>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: 12,
-        }}
-      >
+      <Flex align='center' justify='space-between' wrap='wrap' gap={12}>
         <PageTitle content={'Overview'} />
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingBottom: 8 }}>
@@ -52,7 +44,7 @@ const Statistic = () => {
             Refresh
           </Button>
         </div>
-      </div>
+      </Flex>
 
       <Space direction='vertical' size={token.size * 1.5} className={appStyle.full}>
         {/* Top KPI Summary Stats Row */}

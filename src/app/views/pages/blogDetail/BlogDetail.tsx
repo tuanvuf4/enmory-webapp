@@ -1,19 +1,18 @@
-import React, { useEffect, useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { BilingualReader, NotFound, PageTitle, Tags } from '@/views/components'
-import appStyle from '@/style/appStyle.module.scss'
-import { useBlog, useDeleteBlog, useUpdateBlog, useSelector } from '@/core/hooks'
-import { Button, Flex, Popconfirm, Spin, theme } from 'antd'
 import { appSetting } from '@/config/appConfig'
-import moment from 'moment'
-import { ArrowLeftOutlined, DeleteOutlined, EditOutlined } from '@ant-design/icons'
-import { useBlogModal } from '@/helpers/hooks/useBlogModal'
+import { useBlog, useDeleteBlog, useSelector, useUpdateBlog } from '@/core/hooks'
 import { usePrompt } from '@/helpers/hooks'
-import clsx from 'clsx'
-import { Widget } from '@/views/features/widget/Widget'
-import { VocabClassificationTabs } from '@/views/features/vocabClassification'
+import { useBlogModal } from '@/helpers/hooks/useBlogModal'
 import { IClassifiedVocabItem } from '@/models/vocabClassification.model'
 import { formatBlogCategoryValue } from '@/services/firebase/api/blogCategories.api'
+import appStyle from '@/style/appStyle.module.scss'
+import { BilingualReader, NotFound, PageTitle, Tags } from '@/views/components'
+import { VocabClassificationTabs } from '@/views/features/vocabClassification'
+import { Widget } from '@/views/features/widget/Widget'
+import { ArrowLeftOutlined, DeleteOutlined, EditOutlined } from '@ant-design/icons'
+import { Button, Flex, Popconfirm, Spin, theme } from 'antd'
+import moment from 'moment'
+import React, { useEffect, useState } from 'react'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 export interface BlogDetailProps {
   id?: string
@@ -102,7 +101,7 @@ export const BlogDetail: React.FC<BlogDetailProps> = ({ id: propId }) => {
   }
 
   return (
-    <div className={clsx(appStyle.contentPage, appStyle.containerMd)}>
+    <div className={appStyle.container}>
       <Button type='text' icon={<ArrowLeftOutlined />} onClick={handleBack} className='!mb-3'>
         Back to blogs
       </Button>

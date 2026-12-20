@@ -1,54 +1,30 @@
-@use '@style/vars' as *;
-.mainNavMenu {
-  padding: $size * 1;
+.mainMenu {
+  position: sticky;
+  top: 50px;
+  height: calc(100vh - 200px);
+  width: 72px;
+  flex-shrink: 0;
+  margin: 16px 0 16px 16px;
+  border-radius: 24px;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px 8px;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  transition: all 0.25s ease;
 
-  &:global(.horizontal) {
-    color: $color-text-base;
-  }
-
-  & li {
-    font-weight: bold;
-    text-transform: capitalize;
-    font-size: 16px;
-    margin: 0 !important;
-    padding-left: $size * 1 !important;
-    width: 100% !important;
-
-    & .icon {
-      font-size: 20px !important;
-    }
-  }
-}
-
-.horizontalMenu {
-  padding: 0px !important;
-  width: 100% !important;
-
-  & ul {
-    display: flex;
-    height: 100%;
-    border: none !important;
-    width: 100% !important;
-    justify-content: center !important;
-    align-items: center !important;
-
-    & li {
-      padding: 0 $size * 1 !important;
-      width: auto !important;
-      margin: 0 !important;
-      font-size: 14px;
-
-      &:after {
-        content: none !important;
-      }
-    }
-  }
-}
-
-@media screen and (min-width: 1025px) {
-  .horizontal {
-    & ul li {
-      padding: 0 $size * 2 !important;
-    }
+  @media (max-width: 991px) {
+    position: relative;
+    top: 0;
+    height: auto;
+    width: auto;
+    margin: 12px 12px 0;
+    padding: 10px 12px;
+    border-radius: 20px;
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 10px;
   }
 }

@@ -2200,597 +2200,613 @@ export const Shadowing: React.FC<ShadowingProps> = ({
             boxShadow: `0 4px 20px rgba(0, 0, 0, 0.05)`,
           }}
         >
-          {/* Header */}
-          <Flex justify='space-between' align='center' style={{ marginBottom: token.size * 0.5 }}>
-            <Title level={5} style={{ margin: 0, fontSize: 15 }}>
-              Luyện Nói & Ngữ Âm
-            </Title>
-          </Flex>
+          <Space direction='vertical' size={token.size / 2} style={{ width: '100%' }}>
+            {/* Header */}
+            <Flex justify='space-between' align='center' style={{ marginBottom: token.size * 0.5 }}>
+              <Title level={5} style={{ margin: 0, fontSize: 15 }}>
+                Luyện Nói & Ngữ Âm
+              </Title>
+            </Flex>
 
-          {/* Tip Panel */}
-          <div className={styles.tipBox}>
-            <BulbOutlined style={{ color: '#faad14', flexShrink: 0, marginTop: 2 }} />
-            <Text style={{ fontSize: 13 }}>{randomTip}</Text>
-          </div>
+            {/* Tip Panel */}
+            <Alert
+              message={randomTip}
+              type='warning'
+              icon={<BulbOutlined style={{ color: '#faad14', flexShrink: 0, marginTop: 2 }} />}
+              showIcon
+            />
 
-          {/* ── UNIFIED SENTENCE VISUALIZER ── */}
-          <div className={styles.visualizerBox}>
-            {/* Header thông tin ngữ điệu & chunk khi được kích hoạt */}
-            <div className={styles.visualizerHeader}>
-              {/* Shadowing: Danh sách các cụm từ để luyện nhại */}
-              {activeTechniques.shadow && chunks.length > 0 && (
-                <div className={styles.shadowChunksBar}>
-                  <Flex justify='space-between' align='center' wrap='wrap' gap={6}>
-                    <Text style={{ fontSize: 12, fontWeight: 600 }}>
-                      Luyện shadowing từng cụm từ:
-                    </Text>
-                  </Flex>
-                  <div className={styles.shadowChunksList} style={{ marginTop: 4 }}>
-                    {chunks.map((chunk, cIdx) => {
-                      const isChunkActive = shadowChunk === cIdx && shadowPlaying
-                      return (
-                        <button
-                          key={cIdx}
-                          type='button'
-                          className={clsx(
-                            styles.shadowChunkItem,
-                            isChunkActive && styles.shadowChunkActive,
-                          )}
-                          onClick={() => handlePlayChunk(cIdx, chunk)}
-                          title='Bấm để nghe riêng cụm này'
-                        >
-                          {isChunkActive ? <PauseCircleOutlined /> : <PlayCircleOutlined />}
-                          <span>{chunk}</span>
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Khối hiển thị câu với các kỹ thuật được gộp và ẩn/hiện theo checkbox */}
-            <div className={styles.tokensRow}>
-              {tokens.map((t, idx) => {
-                const isCurrentChunkActive =
-                  activeTechniques.shadow && shadowChunk === t.chunkIndex && shadowPlaying
-
-                return (
-                  <React.Fragment key={idx}>
-                    <div className={styles.wordContainer}>
-                      {/* Ngữ điệu: Mũi tên tone phía trên từ */}
-                      <div className={styles.intonationSlot}>
-                        {activeTechniques.intonation && t.tone !== 'neutral' && (
-                          <span
+            {/* ── UNIFIED SENTENCE VISUALIZER ── */}
+            <div className={styles.visualizerBox}>
+              {/* Header thông tin ngữ điệu & chunk khi được kích hoạt */}
+              <Flex justify='space-between' align='center' wrap='wrap' gap={token.size / 2}>
+                {/* Shadowing: Danh sách các cụm từ để luyện nhại */}
+                {activeTechniques.shadow && chunks.length > 0 && (
+                  <Flex className={styles.shadowChunksBar}>
+                    <Flex justify='space-between' align='center' wrap='wrap' gap={6}>
+                      <Text style={{ fontSize: 12, fontWeight: 600 }}>
+                        Luyện shadowing từng cụm từ:
+                      </Text>
+                    </Flex>
+                    <Flex justify='flex-start' align='center' wrap='wrap' gap={token.size / 2}>
+                      {chunks.map((chunk, cIdx) => {
+                        const isChunkActive = shadowChunk === cIdx && shadowPlaying
+                        return (
+                          <button
+                            key={cIdx}
+                            type='button'
                             className={clsx(
-                              t.tone === 'up' && styles.arrowUp,
-                              t.tone === 'down' && styles.arrowDown,
+                              styles.shadowChunkItem,
+                              isChunkActive && styles.shadowChunkActive,
                             )}
+                            onClick={() => handlePlayChunk(cIdx, chunk)}
+                            title='Bấm để nghe riêng cụm này'
                           >
-                            {t.tone === 'up' ? '↗' : '↘'}
-                          </span>
+                            {isChunkActive ? <PauseCircleOutlined /> : <PlayCircleOutlined />}
+                            <span>{chunk}</span>
+                          </button>
+                        )
+                      })}
+                    </Flex>
+                  </Flex>
+                )}
+              </Flex>
+
+              {/* Khối hiển thị câu với các kỹ thuật được gộp và ẩn/hiện theo checkbox */}
+              <div className={styles.tokensRow}>
+                {tokens.map((t, idx) => {
+                  const isCurrentChunkActive =
+                    activeTechniques.shadow && shadowChunk === t.chunkIndex && shadowPlaying
+
+                  return (
+                    <React.Fragment key={idx}>
+                      <div className={styles.wordContainer}>
+                        {/* Ngữ điệu: Mũi tên tone phía trên từ */}
+                        <div className={styles.intonationSlot}>
+                          {activeTechniques.intonation && t.tone !== 'neutral' && (
+                            <span
+                              className={clsx(
+                                t.tone === 'up' && styles.arrowUp,
+                                t.tone === 'down' && styles.arrowDown,
+                              )}
+                            >
+                              {t.tone === 'up' ? '↗' : '↘'}
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Từ vựng: Kiểu chữ thay đổi theo Trọng âm */}
+                        <span
+                          className={clsx(
+                            styles.token,
+                            speaking && styles.tokenSpeaking,
+                            isCurrentChunkActive && styles.tokenSpeaking,
+                            activeTechniques.stress && t.isStressed && styles.tokenStressed,
+                            activeTechniques.stress && !t.isStressed && styles.tokenUnstressed,
+                          )}
+                          style={{
+                            color:
+                              activeTechniques.stress && t.isStressed
+                                ? '#fa541c'
+                                : token.colorTextHeading,
+                          }}
+                        >
+                          {t.word}
+                        </span>
+
+                        {/* Nối âm: Vòng cung nối ở phía dưới khoảng cách giữa 2 từ */}
+                        {activeTechniques.linking && t.linkType && (
+                          <Tooltip
+                            title={
+                              t.linkType === 'consonant-vowel'
+                                ? `Nối phụ âm cuối "${t.cleanWord.slice(-1)}" với nguyên âm đầu của "${t.nextWord}"`
+                                : t.linkType === 'vowel-vowel'
+                                  ? `Nối nguyên âm - nguyên âm (lướt âm /w/ hoặc /j/)`
+                                  : `Âm câm / nối mờ lướt nhẹ`
+                            }
+                            placement='bottom'
+                          >
+                            <span
+                              className={clsx(
+                                styles.linkSlot,
+                                t.linkType === 'consonant-vowel' && styles.linkCV,
+                                t.linkType === 'vowel-vowel' && styles.linkVV,
+                                t.linkType === 'silent' && styles.linkSilent,
+                              )}
+                            />
+                          </Tooltip>
                         )}
                       </div>
 
-                      {/* Từ vựng: Kiểu chữ thay đổi theo Trọng âm */}
-                      <span
-                        className={clsx(
-                          styles.token,
-                          speaking && styles.tokenSpeaking,
-                          isCurrentChunkActive && styles.tokenSpeaking,
-                          activeTechniques.stress && t.isStressed && styles.tokenStressed,
-                          activeTechniques.stress && !t.isStressed && styles.tokenUnstressed,
-                        )}
-                        style={{
-                          color:
-                            activeTechniques.stress && t.isStressed
-                              ? '#fa541c'
-                              : token.colorTextHeading,
-                        }}
-                      >
-                        {t.word}
-                      </span>
-
-                      {/* Nối âm: Vòng cung nối ở phía dưới khoảng cách giữa 2 từ */}
-                      {activeTechniques.linking && t.linkType && (
-                        <Tooltip
-                          title={
-                            t.linkType === 'consonant-vowel'
-                              ? `Nối phụ âm cuối "${t.cleanWord.slice(-1)}" với nguyên âm đầu của "${t.nextWord}"`
-                              : t.linkType === 'vowel-vowel'
-                                ? `Nối nguyên âm - nguyên âm (lướt âm /w/ hoặc /j/)`
-                                : `Âm câm / nối mờ lướt nhẹ`
-                          }
-                          placement='bottom'
-                        >
-                          <span
-                            className={clsx(
-                              styles.linkSlot,
-                              t.linkType === 'consonant-vowel' && styles.linkCV,
-                              t.linkType === 'vowel-vowel' && styles.linkVV,
-                              t.linkType === 'silent' && styles.linkSilent,
-                            )}
-                          />
-                        </Tooltip>
+                      {/* Shadowing: Dấu gạch chéo phân chia cụm nhịp điệu */}
+                      {activeTechniques.shadow && t.isChunkEnd && !t.isSentenceEnd && (
+                        <span className={styles.chunkDivider}>/</span>
                       )}
-                    </div>
-
-                    {/* Shadowing: Dấu gạch chéo phân chia cụm nhịp điệu */}
-                    {activeTechniques.shadow && t.isChunkEnd && !t.isSentenceEnd && (
-                      <span className={styles.chunkDivider}>/</span>
-                    )}
-                  </React.Fragment>
-                )
-              })}
+                    </React.Fragment>
+                  )
+                })}
+              </div>
             </div>
-          </div>
 
-          {/* ── Translation / Hint ── */}
-          {plainTranslation && (
-            <div className={styles.translationArea}>
-              {!showTranslation ? (
-                <Button
-                  type='link'
-                  size='small'
-                  icon={<EyeOutlined />}
-                  onClick={() => setShowTranslation(true)}
-                  style={{ padding: 0, height: 'auto', fontSize: 13 }}
-                >
-                  Hiện dịch nghĩa
-                </Button>
-              ) : (
-                <Flex align='flex-start' justify='space-between' gap={8} style={{ width: '100%' }}>
-                  <Flex align='flex-start' gap={8} style={{ flex: 1 }}>
-                    <InfoCircleOutlined
-                      style={{ color: token.colorTextTertiary, marginTop: 3, fontSize: 13 }}
-                    />
-                    <Text type='secondary' style={{ fontSize: 13 }}>
-                      {plainTranslation}
-                    </Text>
+            {/* ── Translation / Hint ── */}
+            {plainTranslation && (
+              <div className={styles.translationArea}>
+                {!showTranslation ? (
+                  <Button
+                    type='link'
+                    size='small'
+                    icon={<EyeOutlined />}
+                    onClick={() => setShowTranslation(true)}
+                    style={{ padding: 0, height: 'auto', fontSize: 13 }}
+                  >
+                    Hiện dịch nghĩa
+                  </Button>
+                ) : (
+                  <Flex
+                    align='flex-start'
+                    justify='space-between'
+                    gap={8}
+                    style={{ width: '100%' }}
+                  >
+                    <Flex align='flex-start' gap={8} style={{ flex: 1 }}>
+                      <InfoCircleOutlined
+                        style={{ color: token.colorTextTertiary, marginTop: 3, fontSize: 13 }}
+                      />
+                      <Text type='secondary' style={{ fontSize: 13 }}>
+                        {plainTranslation}
+                      </Text>
+                    </Flex>
                   </Flex>
-                </Flex>
-              )}
-            </div>
-          )}
-
-          <Divider style={{ margin: `${token.size * 0.5}px 0` }} />
-
-          {/* ── Controls: Nghe mẫu và Chuyển câu ── */}
-          <Flex justify='space-between' align='center' wrap='wrap' gap={8}>
-            <Button
-              style={{ minWidth: 80 }}
-              icon={<LeftOutlined />}
-              onClick={handlePrev}
-              disabled={examples.length <= 1}
-            />
-
-            <Button
-              type='primary'
-              icon={<SoundOutlined className={speaking ? appStyle.soundPlaying : undefined} />}
-              onClick={speaking ? handleStop : () => handleSpeak()}
-              shape='round'
-              style={{ minWidth: 100 }}
-            >
-              {speaking}
-            </Button>
-
-            <Button
-              style={{ minWidth: 80 }}
-              icon={<RightOutlined />}
-              type='primary'
-              onClick={handleNext}
-              disabled={examples.length <= 1}
-            />
-          </Flex>
-
-          <Divider style={{ margin: `${token.size * 0.5}px 0` }} />
-
-          {/* ── THU ÂM & ĐÁNH GIÁ VỚI GEMINI MODELS ── */}
-          <Card
-            size='small'
-            className={styles.recorderCard}
-            title={
-              <Flex
-                justify='space-between'
-                align='center'
-                wrap='wrap'
-                gap={8}
-                className={'mt-2 mb-2'}
-              >
-                <Flex align='center' gap={8}>
-                  <AudioOutlined style={{ color: '#1677ff', fontSize: 16 }} />
-                  <span style={{ fontWeight: 700, fontSize: 13 }}>Thu âm & Đánh giá</span>
-                </Flex>
-              </Flex>
-            }
-          >
-            {/* Lỗi microphone nếu có */}
-            {recorderError && (
-              <Alert
-                type='error'
-                message={recorderError}
-                showIcon
-                closable
-                style={{ marginBottom: 12, fontSize: 12 }}
-              />
+                )}
+              </div>
             )}
 
-            {/* Bảng điều khiển thu âm */}
-            <div className={styles.recordConsole}>
-              {!isRecording && !audioUrl && (
-                <Flex vertical align='center' gap={token.size}>
-                  <Button
-                    type='primary'
-                    danger
-                    size='large'
-                    icon={<AudioOutlined />}
-                    onClick={handleStartRecording}
-                    style={{ borderRadius: 24, paddingLeft: 24, paddingRight: 24, height: 42 }}
-                  >
-                    Bắt đầu thu âm
-                  </Button>
-                  <Text type='secondary' style={{ fontSize: 12, textAlign: 'center' }}>
-                    Đọc to câu trên và AI sẽ phân tích.
-                  </Text>
-                </Flex>
-              )}
+            <div>
+              <Divider style={{ margin: `${token.size * 0.5}px 0` }} />
 
-              {/* Đang thu âm */}
-              {isRecording && (
-                <Flex vertical align='center' gap={10}>
-                  <Flex align='center' gap={12}>
-                    <div className={styles.recordWaveAnimation}>
-                      <span className={styles.waveBar} />
-                      <span className={styles.waveBar} />
-                      <span className={styles.waveBar} />
-                      <span className={styles.waveBar} />
-                      <span className={styles.waveBar} />
-                    </div>
-                    <Tag color='error' style={{ fontSize: 13, fontWeight: 700, borderRadius: 12 }}>
-                      ● Đang ghi âm: {recordingDuration}s
-                    </Tag>
+              {/* ── Controls: Nghe mẫu và Chuyển câu ── */}
+              <Flex justify='space-between' align='center' wrap='wrap' gap={8}>
+                <Button
+                  style={{ minWidth: 80 }}
+                  icon={<LeftOutlined />}
+                  onClick={handlePrev}
+                  disabled={examples.length <= 1}
+                />
+
+                <Button
+                  type='primary'
+                  icon={<SoundOutlined className={speaking ? appStyle.soundPlaying : undefined} />}
+                  onClick={speaking ? handleStop : () => handleSpeak()}
+                  shape='round'
+                  style={{ minWidth: 100 }}
+                >
+                  {speaking}
+                </Button>
+
+                <Button
+                  style={{ minWidth: 80 }}
+                  icon={<RightOutlined />}
+                  type='primary'
+                  onClick={handleNext}
+                  disabled={examples.length <= 1}
+                />
+              </Flex>
+
+              <Divider style={{ margin: `${token.size * 0.5}px 0` }} />
+            </div>
+
+            {/* ── THU ÂM & ĐÁNH GIÁ VỚI GEMINI MODELS ── */}
+            <Card
+              size='small'
+              className={styles.recorderCard}
+              title={
+                <Flex
+                  justify='space-between'
+                  align='center'
+                  wrap='wrap'
+                  gap={8}
+                  className={'mt-2 mb-2'}
+                >
+                  <Flex align='center' gap={8}>
+                    <AudioOutlined style={{ color: '#1677ff', fontSize: 16 }} />
+                    <span style={{ fontWeight: 700, fontSize: 13 }}>Thu âm & Đánh giá</span>
                   </Flex>
-
-                  {/* Real-time transcript preview trong lúc thu âm */}
-                  {isSpeechSupported && (
-                    <Text
-                      type='secondary'
-                      style={{
-                        fontSize: 12,
-                        fontStyle: 'italic',
-                        maxWidth: 420,
-                        textAlign: 'center',
-                        color: token.colorPrimary,
-                      }}
-                    >
-                      {speechInterimTranscript || speechTranscript
-                        ? `"${speechInterimTranscript || speechTranscript}"`
-                        : '🎙️ Hãy đọc to câu mẫu ở trên...'}
-                    </Text>
-                  )}
-
-                  <Button
-                    type='primary'
-                    danger
-                    icon={<StopOutlined />}
-                    onClick={handleStopRecording}
-                    style={{ borderRadius: 20 }}
-                  >
-                    Dừng thu âm
-                  </Button>
                 </Flex>
+              }
+            >
+              {/* Lỗi microphone nếu có */}
+              {recorderError && (
+                <Alert
+                  type='error'
+                  message={recorderError}
+                  showIcon
+                  closable
+                  style={{ marginBottom: 12, fontSize: 12 }}
+                />
               )}
 
-              {/* Đã thu âm xong - Nghe lại & Gửi đánh giá */}
-              {!isRecording && audioUrl && (
-                <Flex vertical align='center' gap={12} style={{ width: '100%' }}>
-                  <audio controls src={audioUrl} className={styles.audioPlayer} />
-
-                  {/* ⚡ Phản hồi tức thì ngay tại client (< 200ms) */}
-                  {instantStats && finalInstantTranscript && (
-                    <div className={styles.instantSpeechBox}>
-                      <Flex justify='space-between' align='center' wrap='wrap' gap={6}>
-                        <Flex align='center' gap={6}>
-                          <ThunderboltOutlined style={{ color: '#fa8c16' }} />
-                          <Text strong style={{ fontSize: 12 }}>
-                            Nhận diện tức thì (Client Speech):
-                          </Text>
-                        </Flex>
-                        <Space size={6}>
-                          <Tag
-                            color={
-                              instantStats.matchPercentage >= 80
-                                ? 'success'
-                                : instantStats.matchPercentage >= 50
-                                  ? 'warning'
-                                  : 'error'
-                            }
-                            style={{ borderRadius: 6, fontWeight: 700 }}
-                          >
-                            {instantStats.matchPercentage}% khớp từ
-                          </Tag>
-                          <Tag color='cyan' style={{ borderRadius: 6, fontSize: 11 }}>
-                            ~{instantStats.wpm} WPM (tốc độ đọc)
-                          </Tag>
-                        </Space>
-                      </Flex>
-                      <Text type='secondary' style={{ fontSize: 12, fontStyle: 'italic' }}>
-                        "{finalInstantTranscript}"
-                      </Text>
-                    </div>
-                  )}
-
-                  <Flex gap={8} wrap='wrap' justify='center'>
+              {/* Bảng điều khiển thu âm */}
+              <div className={styles.recordConsole}>
+                {!isRecording && !audioUrl && (
+                  <Flex vertical align='center' gap={token.size}>
                     <Button
-                      icon={<RedoOutlined />}
-                      onClick={handleFullResetRecording}
-                      disabled={isEvaluating}
-                      style={{ fontSize: 12 }}
+                      type='primary'
+                      danger
+                      size='large'
+                      icon={<AudioOutlined />}
+                      onClick={handleStartRecording}
+                      style={{ borderRadius: 24, paddingLeft: 24, paddingRight: 24, height: 42 }}
                     >
-                      Thu âm lại
+                      Bắt đầu thu âm
                     </Button>
+                    <Text type='secondary' style={{ fontSize: 12, textAlign: 'center' }}>
+                      Đọc to câu trên và AI sẽ phân tích.
+                    </Text>
+                  </Flex>
+                )}
+
+                {/* Đang thu âm */}
+                {isRecording && (
+                  <Flex vertical align='center' gap={10}>
+                    <Flex align='center' gap={12}>
+                      <div className={styles.recordWaveAnimation}>
+                        <span className={styles.waveBar} />
+                        <span className={styles.waveBar} />
+                        <span className={styles.waveBar} />
+                        <span className={styles.waveBar} />
+                        <span className={styles.waveBar} />
+                      </div>
+                      <Tag
+                        color='error'
+                        style={{ fontSize: 13, fontWeight: 700, borderRadius: 12 }}
+                      >
+                        ● Đang ghi âm: {recordingDuration}s
+                      </Tag>
+                    </Flex>
+
+                    {/* Real-time transcript preview trong lúc thu âm */}
+                    {isSpeechSupported && (
+                      <Text
+                        type='secondary'
+                        style={{
+                          fontSize: 12,
+                          fontStyle: 'italic',
+                          maxWidth: 420,
+                          textAlign: 'center',
+                          color: token.colorPrimary,
+                        }}
+                      >
+                        {speechInterimTranscript || speechTranscript
+                          ? `"${speechInterimTranscript || speechTranscript}"`
+                          : '🎙️ Hãy đọc to câu mẫu ở trên...'}
+                      </Text>
+                    )}
 
                     <Button
                       type='primary'
-                      icon={isEvaluating ? <SyncOutlined spin /> : <RobotOutlined />}
-                      onClick={() => handleEvaluateAudio()}
-                      loading={isEvaluating}
-                      disabled={isEvaluating || cooldownSeconds > 0}
-                      style={{
-                        background: 'linear-gradient(90deg, #1677ff 0%, #722ed1 100%)',
-                        borderColor: '#1677ff',
-                        fontWeight: 600,
-                      }}
+                      danger
+                      icon={<StopOutlined />}
+                      onClick={handleStopRecording}
+                      style={{ borderRadius: 20 }}
                     >
-                      {isEvaluating
-                        ? 'AI đang phân tích...'
-                        : cooldownSeconds > 0
-                          ? `Chờ thử lại (${cooldownSeconds}s)`
-                          : evalResult
-                            ? 'AI Đánh giá lại'
-                            : 'AI Đánh giá'}
+                      Dừng thu âm
                     </Button>
                   </Flex>
-                </Flex>
-              )}
-            </div>
+                )}
 
-            {/* Trạng thái tiến trình AI sinh động thay vì spinner chặn màn hình */}
-            {isEvaluating && (
-              <div className={styles.evaluatingBox}>
-                <div className={styles.evaluatingStepRow}>
-                  <LoadingOutlined spin style={{ fontSize: 16 }} />
-                  <span>{EVAL_STEPS[evalStepIndex]}</span>
-                </div>
-                <Progress
-                  percent={Math.min(95, (evalStepIndex + 1) * 25)}
-                  showInfo={false}
-                  strokeColor={{
-                    '0%': '#1677ff',
-                    '100%': '#722ed1',
-                  }}
-                  size={['100%', 4]}
-                  status='active'
-                />
-                <div className={styles.evaluatingTip}>
-                  <BulbOutlined style={{ color: '#faad14', marginTop: 1, flexShrink: 0 }} />
-                  <span>
-                    <strong>Mẹo hữu ích:</strong> {randomTip}
-                  </span>
-                </div>
-              </div>
-            )}
+                {/* Đã thu âm xong - Nghe lại & Gửi đánh giá */}
+                {!isRecording && audioUrl && (
+                  <Flex vertical align='center' gap={12} style={{ width: '100%' }}>
+                    <audio controls src={audioUrl} className={styles.audioPlayer} />
 
-            {/* Thông báo lỗi AI */}
-            {evalError && (
-              <Alert
-                type='warning'
-                message='Đánh giá chưa thành công'
-                description={evalError}
-                showIcon
-                style={{ marginTop: 12, fontSize: 12 }}
-              />
-            )}
+                    {/* ⚡ Phản hồi tức thì ngay tại client (< 200ms) */}
+                    {instantStats && finalInstantTranscript && (
+                      <div className={styles.instantSpeechBox}>
+                        <Flex justify='space-between' align='center' wrap='wrap' gap={6}>
+                          <Flex align='center' gap={6}>
+                            <ThunderboltOutlined style={{ color: '#fa8c16' }} />
+                            <Text strong style={{ fontSize: 12 }}>
+                              Nhận diện tức thì (Client Speech):
+                            </Text>
+                          </Flex>
+                          <Space size={6}>
+                            <Tag
+                              color={
+                                instantStats.matchPercentage >= 80
+                                  ? 'success'
+                                  : instantStats.matchPercentage >= 50
+                                    ? 'warning'
+                                    : 'error'
+                              }
+                              style={{ borderRadius: 6, fontWeight: 700 }}
+                            >
+                              {instantStats.matchPercentage}% khớp từ
+                            </Tag>
+                            <Tag color='cyan' style={{ borderRadius: 6, fontSize: 11 }}>
+                              ~{instantStats.wpm} WPM (tốc độ đọc)
+                            </Tag>
+                          </Space>
+                        </Flex>
+                        <Text type='secondary' style={{ fontSize: 12, fontStyle: 'italic' }}>
+                          "{finalInstantTranscript}"
+                        </Text>
+                      </div>
+                    )}
 
-            {/* ── KẾT QUẢ ĐÁNH GIÁ TỪ GEMINI ── */}
-            {evalResult && !isEvaluating && (
-              <div className={styles.evaluationBox}>
-                {/* Banner điểm tổng quan */}
-                <div className={styles.scoreBanner}>
-                  <Flex align='center' gap={16}>
-                    <Progress
-                      type='circle'
-                      percent={evalResult.overallScore}
-                      size={60}
-                      strokeColor={
-                        evalResult.overallScore >= 80
-                          ? '#52c41a'
-                          : evalResult.overallScore >= 60
-                            ? '#faad14'
-                            : '#ff4d4f'
-                      }
-                      format={(pct) => `${pct}đ`}
-                    />
-                    <div>
-                      <Flex align='center' gap={8}>
-                        <Title level={5} style={{ margin: 0 }}>
-                          {evalResult.overallScore >= 85
-                            ? 'Xuất sắc! 🎉'
-                            : evalResult.overallScore >= 70
-                              ? 'Khá tốt! 👍'
-                              : 'Cần luyện tập thêm 💪'}
-                        </Title>
-                        {evalResult.modelUsed && (
-                          <Tag color='geekblue' style={{ borderRadius: 6, fontSize: 10 }}>
-                            {evalResult.modelUsed}
-                          </Tag>
-                        )}
-                      </Flex>
-                      <Text
-                        type='secondary'
-                        style={{ fontSize: 12, display: 'block', marginTop: 2 }}
+                    <Flex gap={8} wrap='wrap' justify='center'>
+                      <Button
+                        icon={<RedoOutlined />}
+                        onClick={handleFullResetRecording}
+                        disabled={isEvaluating}
+                        style={{ fontSize: 12 }}
                       >
-                        {evalResult.overallFeedback}
-                      </Text>
-                    </div>
+                        Thu âm lại
+                      </Button>
+
+                      <Button
+                        type='primary'
+                        icon={isEvaluating ? <SyncOutlined spin /> : <RobotOutlined />}
+                        onClick={() => handleEvaluateAudio()}
+                        loading={isEvaluating}
+                        disabled={isEvaluating || cooldownSeconds > 0}
+                        style={{
+                          background: 'linear-gradient(90deg, #1677ff 0%, #722ed1 100%)',
+                          borderColor: '#1677ff',
+                          fontWeight: 600,
+                        }}
+                      >
+                        {isEvaluating
+                          ? 'AI đang phân tích...'
+                          : cooldownSeconds > 0
+                            ? `Chờ thử lại (${cooldownSeconds}s)`
+                            : evalResult
+                              ? 'AI Đánh giá lại'
+                              : 'AI Đánh giá'}
+                      </Button>
+                    </Flex>
                   </Flex>
-                </div>
-
-                {/* Đối chiếu câu AI nghe được */}
-                <div className={styles.transcribeBox}>
-                  <Text strong style={{ fontSize: 12, color: token.colorPrimary }}>
-                    AI nghe được bạn đọc:
-                  </Text>
-                  <p style={{ margin: '4px 0 0 0', fontStyle: 'italic', fontSize: 13 }}>
-                    "{evalResult.transcribedText}"
-                  </p>
-                </div>
-
-                {/* 4 Khối đánh giá tương ứng 4 kỹ thuật */}
-                <div className={styles.techniquesGrid}>
-                  {/* 1. Nối âm */}
-                  <div className={styles.techniqueCard}>
-                    <div className={styles.techniqueCardHeader}>
-                      <Space size={6}>
-                        <LinkOutlined style={{ color: '#1677ff' }} />
-                        <Text strong style={{ fontSize: 12 }}>
-                          Nối âm
-                        </Text>
-                      </Space>
-                      <Tag color='blue' style={{ fontWeight: 700, margin: 0 }}>
-                        {evalResult.techniques.linking.score}%
-                      </Tag>
-                    </div>
-                    <Text style={{ fontSize: 12 }}>{evalResult.techniques.linking.feedback}</Text>
-                    {evalResult.techniques.linking.details && (
-                      <Text type='secondary' style={{ fontSize: 11 }}>
-                        💡 {evalResult.techniques.linking.details}
-                      </Text>
-                    )}
-                  </div>
-
-                  {/* 2. Trọng âm */}
-                  <div className={styles.techniqueCard}>
-                    <div className={styles.techniqueCardHeader}>
-                      <Space size={6}>
-                        <ThunderboltOutlined style={{ color: '#fa541c' }} />
-                        <Text strong style={{ fontSize: 12 }}>
-                          Trọng âm
-                        </Text>
-                      </Space>
-                      <Tag color='orange' style={{ fontWeight: 700, margin: 0 }}>
-                        {evalResult.techniques.stress.score}%
-                      </Tag>
-                    </div>
-                    <Text style={{ fontSize: 12 }}>{evalResult.techniques.stress.feedback}</Text>
-                    {evalResult.techniques.stress.details && (
-                      <Text type='secondary' style={{ fontSize: 11 }}>
-                        💡 {evalResult.techniques.stress.details}
-                      </Text>
-                    )}
-                  </div>
-
-                  {/* 3. Ngữ điệu */}
-                  <div className={styles.techniqueCard}>
-                    <div className={styles.techniqueCardHeader}>
-                      <Space size={6}>
-                        <RiseOutlined style={{ color: '#52c41a' }} />
-                        <Text strong style={{ fontSize: 12 }}>
-                          Ngữ điệu
-                        </Text>
-                      </Space>
-                      <Tag color='green' style={{ fontWeight: 700, margin: 0 }}>
-                        {evalResult.techniques.intonation.score}%
-                      </Tag>
-                    </div>
-                    <Text style={{ fontSize: 12 }}>
-                      {evalResult.techniques.intonation.feedback}
-                    </Text>
-                    {evalResult.techniques.intonation.details && (
-                      <Text type='secondary' style={{ fontSize: 11 }}>
-                        💡 {evalResult.techniques.intonation.details}
-                      </Text>
-                    )}
-                  </div>
-
-                  {/* 4. Shadowing / Lưu loát */}
-                  <div className={styles.techniqueCard}>
-                    <div className={styles.techniqueCardHeader}>
-                      <Space size={6}>
-                        <PlayCircleOutlined style={{ color: '#722ed1' }} />
-                        <Text strong style={{ fontSize: 12 }}>
-                          Nhịp điệu & Lưu loát
-                        </Text>
-                      </Space>
-                      <Tag color='purple' style={{ fontWeight: 700, margin: 0 }}>
-                        {evalResult.techniques.shadowing.score}%
-                      </Tag>
-                    </div>
-                    <Text style={{ fontSize: 12 }}>{evalResult.techniques.shadowing.feedback}</Text>
-                    {evalResult.techniques.shadowing.details && (
-                      <Text type='secondary' style={{ fontSize: 11 }}>
-                        💡 {evalResult.techniques.shadowing.details}
-                      </Text>
-                    )}
-                  </div>
-                </div>
-
-                {/* Từ vựng cần lưu ý */}
-                {evalResult.wordsReview && evalResult.wordsReview.length > 0 ? (
-                  <div>
-                    <Text strong style={{ fontSize: 12, display: 'block', marginBottom: 6 }}>
-                      Từ cần cải thiện phát âm:
-                    </Text>
-                    <div className={styles.wordTagsList}>
-                      {evalResult.wordsReview.map((w, wIdx) => (
-                        <Tooltip
-                          key={wIdx}
-                          title={`${w.ipa ? `Phát âm: ${w.ipa}. ` : ''}${w.note || ''}`}
-                        >
-                          <Tag
-                            color={
-                              w.status === 'correct'
-                                ? 'success'
-                                : w.status === 'imprecise'
-                                  ? 'warning'
-                                  : 'error'
-                            }
-                            style={{ cursor: 'pointer', borderRadius: 6, fontSize: 12 }}
-                          >
-                            {w.word} {w.ipa && `(${w.ipa})`}
-                          </Tag>
-                        </Tooltip>
-                      ))}
-                    </div>
-                  </div>
-                ) : (
-                  <Alert
-                    type='success'
-                    showIcon
-                    message='Phát âm các từ rất chuẩn xác! 🎉'
-                    description='AI không ghi nhận từ nào bị phát âm sai hoặc lỗi phụ âm/nguyên âm nghiêm trọng.'
-                    style={{ fontSize: 12, padding: '8px 12px' }}
-                  />
-                )}
-
-                {/* Lời khuyên hành động */}
-                {evalResult.actionableTips && evalResult.actionableTips.length > 0 && (
-                  <div className={styles.tipsBox}>
-                    <Text strong style={{ fontSize: 12, color: '#389e0d' }}>
-                      Mẹo nâng cao từ huấn luyện viên AI:
-                    </Text>
-                    <ul style={{ margin: '6px 0 0 16px', padding: 0 }}>
-                      {evalResult.actionableTips.map((tip, tIdx) => (
-                        <li key={tIdx} style={{ fontSize: 12, lineHeight: 1.6 }}>
-                          {tip}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
                 )}
               </div>
-            )}
-          </Card>
+
+              {/* Trạng thái tiến trình AI sinh động thay vì spinner chặn màn hình */}
+              {isEvaluating && (
+                <div className={styles.evaluatingBox}>
+                  <div className={styles.evaluatingStepRow}>
+                    <LoadingOutlined spin style={{ fontSize: 16 }} />
+                    <span>{EVAL_STEPS[evalStepIndex]}</span>
+                  </div>
+                  <Progress
+                    percent={Math.min(95, (evalStepIndex + 1) * 25)}
+                    showInfo={false}
+                    strokeColor={{
+                      '0%': '#1677ff',
+                      '100%': '#722ed1',
+                    }}
+                    size={['100%', 4]}
+                    status='active'
+                  />
+                  <div className={styles.evaluatingTip}>
+                    <BulbOutlined style={{ color: '#faad14', marginTop: 1, flexShrink: 0 }} />
+                    <span>
+                      <strong>Mẹo hữu ích:</strong> {randomTip}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {/* Thông báo lỗi AI */}
+              {evalError && (
+                <Alert
+                  type='warning'
+                  message='Đánh giá chưa thành công'
+                  description={evalError}
+                  showIcon
+                  style={{ marginTop: 12, fontSize: 12 }}
+                />
+              )}
+
+              {/* ── KẾT QUẢ ĐÁNH GIÁ TỪ GEMINI ── */}
+              {evalResult && !isEvaluating && (
+                <div className={styles.evaluationBox}>
+                  {/* Banner điểm tổng quan */}
+                  <div className={styles.scoreBanner}>
+                    <Flex align='center' gap={16}>
+                      <Progress
+                        type='circle'
+                        percent={evalResult.overallScore}
+                        size={60}
+                        strokeColor={
+                          evalResult.overallScore >= 80
+                            ? '#52c41a'
+                            : evalResult.overallScore >= 60
+                              ? '#faad14'
+                              : '#ff4d4f'
+                        }
+                        format={(pct) => `${pct}đ`}
+                      />
+                      <div>
+                        <Flex align='center' gap={8}>
+                          <Title level={5} style={{ margin: 0 }}>
+                            {evalResult.overallScore >= 85
+                              ? 'Xuất sắc! 🎉'
+                              : evalResult.overallScore >= 70
+                                ? 'Khá tốt! 👍'
+                                : 'Cần luyện tập thêm 💪'}
+                          </Title>
+                          {evalResult.modelUsed && (
+                            <Tag color='geekblue' style={{ borderRadius: 6, fontSize: 10 }}>
+                              {evalResult.modelUsed}
+                            </Tag>
+                          )}
+                        </Flex>
+                        <Text
+                          type='secondary'
+                          style={{ fontSize: 12, display: 'block', marginTop: 2 }}
+                        >
+                          {evalResult.overallFeedback}
+                        </Text>
+                      </div>
+                    </Flex>
+                  </div>
+
+                  {/* Đối chiếu câu AI nghe được */}
+                  <div className={styles.transcribeBox}>
+                    <Text strong style={{ fontSize: 12, color: token.colorPrimary }}>
+                      AI nghe được bạn đọc:
+                    </Text>
+                    <p style={{ margin: '4px 0 0 0', fontStyle: 'italic', fontSize: 13 }}>
+                      "{evalResult.transcribedText}"
+                    </p>
+                  </div>
+
+                  {/* 4 Khối đánh giá tương ứng 4 kỹ thuật */}
+                  <div className={styles.techniquesGrid}>
+                    {/* 1. Nối âm */}
+                    <div className={styles.techniqueCard}>
+                      <div className={styles.techniqueCardHeader}>
+                        <Space size={6}>
+                          <LinkOutlined style={{ color: '#1677ff' }} />
+                          <Text strong style={{ fontSize: 12 }}>
+                            Nối âm
+                          </Text>
+                        </Space>
+                        <Tag color='blue' style={{ fontWeight: 700, margin: 0 }}>
+                          {evalResult.techniques.linking.score}%
+                        </Tag>
+                      </div>
+                      <Text style={{ fontSize: 12 }}>{evalResult.techniques.linking.feedback}</Text>
+                      {evalResult.techniques.linking.details && (
+                        <Text type='secondary' style={{ fontSize: 11 }}>
+                          💡 {evalResult.techniques.linking.details}
+                        </Text>
+                      )}
+                    </div>
+
+                    {/* 2. Trọng âm */}
+                    <div className={styles.techniqueCard}>
+                      <div className={styles.techniqueCardHeader}>
+                        <Space size={6}>
+                          <ThunderboltOutlined style={{ color: '#fa541c' }} />
+                          <Text strong style={{ fontSize: 12 }}>
+                            Trọng âm
+                          </Text>
+                        </Space>
+                        <Tag color='orange' style={{ fontWeight: 700, margin: 0 }}>
+                          {evalResult.techniques.stress.score}%
+                        </Tag>
+                      </div>
+                      <Text style={{ fontSize: 12 }}>{evalResult.techniques.stress.feedback}</Text>
+                      {evalResult.techniques.stress.details && (
+                        <Text type='secondary' style={{ fontSize: 11 }}>
+                          💡 {evalResult.techniques.stress.details}
+                        </Text>
+                      )}
+                    </div>
+
+                    {/* 3. Ngữ điệu */}
+                    <div className={styles.techniqueCard}>
+                      <div className={styles.techniqueCardHeader}>
+                        <Space size={6}>
+                          <RiseOutlined style={{ color: '#52c41a' }} />
+                          <Text strong style={{ fontSize: 12 }}>
+                            Ngữ điệu
+                          </Text>
+                        </Space>
+                        <Tag color='green' style={{ fontWeight: 700, margin: 0 }}>
+                          {evalResult.techniques.intonation.score}%
+                        </Tag>
+                      </div>
+                      <Text style={{ fontSize: 12 }}>
+                        {evalResult.techniques.intonation.feedback}
+                      </Text>
+                      {evalResult.techniques.intonation.details && (
+                        <Text type='secondary' style={{ fontSize: 11 }}>
+                          💡 {evalResult.techniques.intonation.details}
+                        </Text>
+                      )}
+                    </div>
+
+                    {/* 4. Shadowing / Lưu loát */}
+                    <div className={styles.techniqueCard}>
+                      <div className={styles.techniqueCardHeader}>
+                        <Space size={6}>
+                          <PlayCircleOutlined style={{ color: '#722ed1' }} />
+                          <Text strong style={{ fontSize: 12 }}>
+                            Nhịp điệu & Lưu loát
+                          </Text>
+                        </Space>
+                        <Tag color='purple' style={{ fontWeight: 700, margin: 0 }}>
+                          {evalResult.techniques.shadowing.score}%
+                        </Tag>
+                      </div>
+                      <Text style={{ fontSize: 12 }}>
+                        {evalResult.techniques.shadowing.feedback}
+                      </Text>
+                      {evalResult.techniques.shadowing.details && (
+                        <Text type='secondary' style={{ fontSize: 11 }}>
+                          💡 {evalResult.techniques.shadowing.details}
+                        </Text>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Từ vựng cần lưu ý */}
+                  {evalResult.wordsReview && evalResult.wordsReview.length > 0 ? (
+                    <div>
+                      <Text strong style={{ fontSize: 12, display: 'block', marginBottom: 6 }}>
+                        Từ cần cải thiện phát âm:
+                      </Text>
+                      <div className={styles.wordTagsList}>
+                        {evalResult.wordsReview.map((w, wIdx) => (
+                          <Tooltip
+                            key={wIdx}
+                            title={`${w.ipa ? `Phát âm: ${w.ipa}. ` : ''}${w.note || ''}`}
+                          >
+                            <Tag
+                              color={
+                                w.status === 'correct'
+                                  ? 'success'
+                                  : w.status === 'imprecise'
+                                    ? 'warning'
+                                    : 'error'
+                              }
+                              style={{ cursor: 'pointer', borderRadius: 6, fontSize: 12 }}
+                            >
+                              {w.word} {w.ipa && `(${w.ipa})`}
+                            </Tag>
+                          </Tooltip>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <Alert
+                      type='success'
+                      showIcon
+                      message='Phát âm các từ rất chuẩn xác! 🎉'
+                      description='AI không ghi nhận từ nào bị phát âm sai hoặc lỗi phụ âm/nguyên âm nghiêm trọng.'
+                      style={{ fontSize: 12, padding: '8px 12px' }}
+                    />
+                  )}
+
+                  {/* Lời khuyên hành động */}
+                  {evalResult.actionableTips && evalResult.actionableTips.length > 0 && (
+                    <div className={styles.tipsBox}>
+                      <Text strong style={{ fontSize: 12, color: '#389e0d' }}>
+                        Mẹo nâng cao từ huấn luyện viên AI:
+                      </Text>
+                      <ul style={{ margin: '6px 0 0 16px', padding: 0 }}>
+                        {evalResult.actionableTips.map((tip, tIdx) => (
+                          <li key={tIdx} style={{ fontSize: 12, lineHeight: 1.6 }}>
+                            {tip}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              )}
+            </Card>
+          </Space>
         </Card>
       )}
 
@@ -2851,6 +2867,7 @@ export const Shadowing: React.FC<ShadowingProps> = ({
           </Flex>
         </Card>
       )}
+
       <AddSpeakingModal open={isAddSpeakingOpen} onClose={() => setIsAddSpeakingOpen(false)} />
     </div>
   )

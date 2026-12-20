@@ -7,6 +7,7 @@ import {
   Checkbox,
   Col,
   Empty,
+  Flex,
   InputNumber,
   Modal,
   Popconfirm,
@@ -47,6 +48,7 @@ import {
 import { ToeicExamPractice } from './ToeicExamPractice'
 import { ToeicExamResult } from './ToeicExamResult'
 import { ToeicAiGeneratorModal } from './ToeicAiGeneratorModal'
+import { Widget } from '@/views/features'
 
 const { Title, Text, Paragraph } = Typography
 
@@ -370,29 +372,27 @@ export const Test = () => {
                 styles={{ body: { flex: 1, display: 'flex', flexDirection: 'column' } }}
                 actions={cardActions}
               >
-                <div className='mb-2'>
-                  <Title level={5} style={{ margin: 0 }}>
-                    {exam.title}
-                  </Title>
-                </div>
+                <Space direction='vertical' size={token.size / 2} style={{ width: '100%' }}>
+                  <Title level={5}>{exam.title}</Title>
 
-                <Space wrap size={6} className='mb-2'>
-                  {exam.isSample && <Tag color='purple'>Đề mẫu</Tag>}
-                  {targetScore && (
-                    <Tag icon={<TrophyOutlined />} color='gold'>
-                      Mục tiêu: {targetScore}
-                    </Tag>
-                  )}
-                  {savedProgress && (
-                    <Tag color='orange'>Đang làm dở ({savedAnsweredCount} câu)</Tag>
-                  )}
-                  <Tag color='blue'>{allQs.length} câu</Tag>
-                  <Tag>{exam.durationMinutes} phút</Tag>
+                  <Space wrap size={token.size / 2} className='mb-2'>
+                    {exam.isSample && <Tag color='purple'>Đề mẫu</Tag>}
+                    {targetScore && (
+                      <Tag icon={<TrophyOutlined />} color='gold'>
+                        Mục tiêu: {targetScore}
+                      </Tag>
+                    )}
+                    {savedProgress && (
+                      <Tag color='orange'>Đang làm dở ({savedAnsweredCount} câu)</Tag>
+                    )}
+                    <Tag color='blue'>{allQs.length} câu</Tag>
+                    <Tag>{exam.durationMinutes} phút</Tag>
+                  </Space>
+
+                  <Paragraph type='secondary' ellipsis={{ rows: 4 }} style={{ marginBottom: 0 }}>
+                    {exam.description || 'Đề thi TOEIC Listening & Reading.'}
+                  </Paragraph>
                 </Space>
-
-                <Paragraph type='secondary' ellipsis={{ rows: 4 }} style={{ marginBottom: 0 }}>
-                  {exam.description || 'Đề thi TOEIC Listening & Reading.'}
-                </Paragraph>
               </Card>
             </Col>
           )
@@ -461,23 +461,21 @@ export const Test = () => {
 
       {viewMode === 'list' && (
         <Space direction='vertical' size={token.size} style={{ width: '100%' }}>
-          <Card>
-            <div className='flex flex-wrap items-center justify-between gap-3'>
-              <div>
-                <Space align='center' className='mb-1'>
+          <Widget>
+            <Flex wrap align='center' justify='space-between' gap={token.size / 2}>
+              <Space direction='vertical' size={token.size / 2}>
+                <Flex align='center' gap={6}>
                   <Title level={4} style={{ margin: 0 }}>
                     Bộ đề luyện thi
                   </Title>
                   <Tag color={isAdmin ? 'gold' : 'blue'}>{isAdmin ? 'Admin' : 'Kho đề chung'}</Tag>
-                </Space>
-                <div>
-                  <Text type='secondary'>
-                    Kho đề chung cho tất cả người dùng luyện nghe & đọc, lưu kết quả riêng theo từng
-                    tài khoản.
-                    {!isAdmin && ' (Chỉ Admin mới có quyền tạo hoặc xóa đề thi)'}
-                  </Text>
-                </div>
-              </div>
+                </Flex>
+                <Text type='secondary'>
+                  Kho đề chung cho tất cả người dùng luyện nghe & đọc, lưu kết quả riêng theo từng
+                  tài khoản.
+                  {!isAdmin && ' (Chỉ Admin mới có quyền tạo hoặc xóa đề thi)'}
+                </Text>
+              </Space>
               <Space wrap>
                 <Button
                   icon={<SyncOutlined spin={isSyncing} />}
@@ -496,10 +494,10 @@ export const Test = () => {
                   </Button>
                 )}
               </Space>
-            </div>
-          </Card>
+            </Flex>
+          </Widget>
 
-          <Card>
+          <Widget>
             <Tabs
               defaultActiveKey='exams'
               items={[
@@ -520,7 +518,7 @@ export const Test = () => {
                 },
               ]}
             />
-          </Card>
+          </Widget>
         </Space>
       )}
 

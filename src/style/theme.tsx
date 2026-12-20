@@ -231,6 +231,7 @@ export const appTheme: ThemeConfig = {
     },
     Card: {
       borderRadius: 8,
+      borderRadiusLG: 16,
       colorBgContainer: '#ffffff',
       colorBorder: '#dddff2',
       colorBorderSecondary: '#dddff2',
@@ -244,7 +245,8 @@ export const appTheme: ThemeConfig = {
       headerPadding: 24,
     },
     Table: {
-      borderRadius: 14,
+      borderRadius: 8,
+      borderRadiusLG: 16,
       colorBgContainer: '#ffffff',
       colorBorder: '#dddff2',
       borderColor: '#dddff2',
@@ -264,8 +266,8 @@ export const appTheme: ThemeConfig = {
     },
     Alert: {
       borderRadius: 8,
-      defaultPadding: '10px 16px',
-      withDescriptionPadding: '14px 18px',
+      defaultPadding: '8px 16px',
+      withDescriptionPadding: '12px 18px',
       withDescriptionIconSize: 22,
       colorInfoBg: '#f4f3ff',
       colorInfoBorder: 'rgba(91, 92, 230, 0.2)',
@@ -535,6 +537,7 @@ export const appDarkTheme: ThemeConfig = {
     },
     Card: {
       borderRadius: 8,
+      borderRadiusLG: 16,
       colorBgContainer: 'rgba(23, 27, 69, 0.8)',
       colorBorder: 'rgba(130, 115, 255, 0.14)',
       colorBorderSecondary: 'rgba(130, 115, 255, 0.14)',
@@ -548,7 +551,8 @@ export const appDarkTheme: ThemeConfig = {
       headerPadding: 24,
     },
     Table: {
-      borderRadius: 14,
+      borderRadius: 8,
+      borderRadiusLG: 16,
       colorBgContainer: 'rgba(23, 27, 69, 0.8)',
       colorBorder: 'rgba(130, 115, 255, 0.14)',
       borderColor: 'rgba(130, 115, 255, 0.14)',

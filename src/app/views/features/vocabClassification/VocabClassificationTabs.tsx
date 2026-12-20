@@ -57,6 +57,7 @@ import { initItem } from '@/views/features/modals/itemModal/data'
 import { sanitizePronunciation } from '@/core/utils'
 import appStyle from '@/style/appStyle.module.scss'
 import styles from './vocabClassificationTabs.module.scss'
+import clsx from 'clsx'
 
 export const CEFR_LEVEL_COLORS: Record<TCEFRLevel, string> = {
   A1: '#52c41a', // Green
@@ -140,7 +141,6 @@ export const VocabClassificationTabs: React.FC<IVocabClassificationTabsProps> = 
   contextLabel,
   emptyText,
   spinText,
-  className,
   style,
 }) => {
   const { token } = theme.useToken()
@@ -838,7 +838,7 @@ export const VocabClassificationTabs: React.FC<IVocabClassificationTabsProps> = 
   const hasSavedItems = Boolean(initialItems && initialItems.length > 0)
 
   return (
-    <div className={`${styles.vocabContainer} ${className || ''}`} style={style}>
+    <Space style={{ ...style }} className={clsx(appStyle.full)} direction='vertical'>
       {/* Top Header */}
       <div className={styles.header}>
         <div className={styles.titleArea}>
@@ -901,7 +901,7 @@ export const VocabClassificationTabs: React.FC<IVocabClassificationTabsProps> = 
           <Tabs activeKey={activeTab} onChange={(key) => setActiveTab(key)} items={tabItems} />
 
           {/* Filter Bar: Search */}
-          <div className={styles.filterBar}>
+          <Flex align={'center'} gap={token.size}>
             <Input
               size='small'
               placeholder='Search vocabulary, meaning...'
@@ -911,13 +911,13 @@ export const VocabClassificationTabs: React.FC<IVocabClassificationTabsProps> = 
               onChange={(e) => setSearchQuery(e.target.value)}
               style={{ width: 220 }}
             />
-          </div>
+          </Flex>
 
           {/* Items Grid with Popover on Hover / Click */}
           {filteredItems.length > 0 ? (
-            <div className={styles.itemsGrid}>
+            <Flex wrap align={'center'} gap={token.size / 2}>
               {filteredItems.map((item) => renderVocabChip(item))}
-            </div>
+            </Flex>
           ) : (
             <Empty
               image={Empty.PRESENTED_IMAGE_SIMPLE}
@@ -931,7 +931,7 @@ export const VocabClassificationTabs: React.FC<IVocabClassificationTabsProps> = 
           )}
         </>
       )}
-    </div>
+    </Space>
   )
 }
 

@@ -1,16 +1,7 @@
 @use '@style/vars' as *;
 
 .vocabContainer {
-  border-radius: 12px;
-  border: 1px solid var(--ant-color-border);
-  background: var(--ant-color-bg-container, #ffffff);
-  padding: $size;
-  transition: all 0.3s ease;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-
-  :global([data-theme='dark']) & {
-    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.3);
-  }
+  width: 100%;
 }
 
 .header {
@@ -55,15 +46,6 @@
   display: flex;
   align-items: flex-start;
   gap: 8px;
-}
-
-.filterBar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: $size * 0.5;
-  margin-bottom: $size * 0.75;
 }
 
 .categoryGroup {

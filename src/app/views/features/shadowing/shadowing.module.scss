@@ -91,49 +91,15 @@
     box-shadow 0.3s;
 }
 
-/* ── Tip Box ── */
-.tipBox {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  background: #fffbe6;
-  border: 1px solid #ffe58f;
-  border-radius: 8px;
-  padding: 10px 12px;
-  font-size: 13px;
-  line-height: 1.5;
-  margin-bottom: 8px;
-}
-
-:global(.dark) .tipBox {
-  background: rgba(250, 219, 20, 0.08);
-  border-color: rgba(250, 219, 20, 0.25);
-}
-
 /* ── Unified Visualizer Box ── */
 .visualizerBox {
-  background: rgba(0, 0, 0, 0.02);
-  border-radius: 12px;
-  min-height: 110px;
-  margin-bottom: 8px;
-  border: 1px solid rgba(0, 0, 0, 0.06);
   display: flex;
   flex-direction: column;
-  padding: 0 12px 12px;
 }
 
 :global(.dark) .visualizerBox {
   background: rgba(255, 255, 255, 0.03);
   border-color: rgba(255, 255, 255, 0.08);
-}
-
-.visualizerHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding-bottom: 4px;
 }
 
 /* ── Token Row (Unified Sentence) ── */
@@ -144,7 +110,7 @@
   row-gap: 16px;
   column-gap: 2px;
   line-height: 1.8;
-  padding: 6px 0;
+  padding: 6px 0 12px;
   border-top: 1px dashed rgba(0, 0, 0, 0.08);
 }
 
@@ -271,18 +237,11 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 8px 0;
   width: 100%;
 }
 
 :global(.dark) .shadowChunksBar {
   border-bottom-color: rgba(255, 255, 255, 0.1);
-}
-
-.shadowChunksList {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
 }
 
 .shadowChunkItem {
@@ -333,10 +292,8 @@
 
 /* ── Translation ── */
 .translationArea {
-  min-height: 28px;
   display: flex;
   align-items: flex-start;
-  margin-bottom: 6px;
 }
 
 /* ── AI Voice Recorder & Evaluation Section ── */

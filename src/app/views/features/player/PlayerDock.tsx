@@ -1273,10 +1273,7 @@ export const PlayerDock: React.FC = () => {
           {/* ── Left Zone: Disc + Meta + Bilingual Subtitles + Mobile Quick Tools ── */}
           <div className={styles.dockLeft}>
             <Tooltip title={trackListOpen ? 'Đóng danh sách bài' : 'Xem danh sách bài nghe'}>
-              <div
-                className={`${styles.dockDisc} ${playing ? styles.spinning : ''}`}
-                onClick={() => setTrackListOpen((v) => !v)}
-              >
+              <div className={`${styles.dockDisc}`} onClick={() => setTrackListOpen((v) => !v)}>
                 <CustomerServiceOutlined />
               </div>
             </Tooltip>

@@ -191,7 +191,7 @@ export const LiveTranscript: React.FC = () => {
   if (!currentTrack?.transcript) return null
 
   return (
-    <div className={styles.liveTranscriptWrapper} style={{ background: token.colorBgContainer }}>
+    <div className={styles.liveTranscriptWrapper}>
       <div className={styles.liveTranscriptHeader}>
         <Button
           size='small'

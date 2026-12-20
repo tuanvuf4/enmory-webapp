@@ -34,6 +34,7 @@ import {
   ToeicDifficulty,
   generateFullToeicExamWithAI,
 } from '@/services/gemini/geminiToeic.service'
+import appStyle from '@/style/appStyle.module.scss'
 
 const { Text } = Typography
 
@@ -411,6 +412,7 @@ export const ToeicAiGeneratorModal: React.FC<ToeicAiGeneratorModalProps> = ({
 
       {isGenerating && isMinimized && (
         <div
+          className={appStyle.box}
           style={{
             position: 'fixed',
             right: 24,
@@ -418,11 +420,6 @@ export const ToeicAiGeneratorModal: React.FC<ToeicAiGeneratorModalProps> = ({
             width: 340,
             maxWidth: 'calc(100vw - 32px)',
             zIndex: 1050,
-            background: token.colorBgElevated,
-            border: `1px solid ${token.colorPrimaryBorder}`,
-            borderRadius: token.borderRadiusLG,
-            boxShadow: '0 10px 30px rgba(0, 0, 0, 0.18)',
-            padding: '12px 16px',
           }}
         >
           <div className='flex items-center justify-between gap-2 mb-1.5'>

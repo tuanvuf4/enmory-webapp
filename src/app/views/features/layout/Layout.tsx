@@ -8,7 +8,7 @@ import { settingAction } from '@/store/reducers/setting.reducer'
 import { AppFooter } from '../footer/Footer'
 import { AppHeader } from '../header/Header'
 import { LoadingBar } from '../loading/LoadingBar'
-import { SideBarMain } from '../sideBar/SideBarMain'
+import { MainMenu } from '../mainMenu/MainMenu'
 import { RightSidebar } from './RightSidebar'
 import styles from './layout.module.scss'
 
@@ -64,9 +64,8 @@ export const AppLayout: React.FC<PropsWithChildren> = (props) => {
       <Layout className={styles.wrapper}>
         <Layout className={styles.mainShell}>
           {/* <Sider> */}
-          <aside className={styles.floatingRail}>
-            <SideBarMain />
-          </aside>
+          <MainMenu />
+
           {/* </Sider> */}
 
           <Content className={styles.contentStyle}>

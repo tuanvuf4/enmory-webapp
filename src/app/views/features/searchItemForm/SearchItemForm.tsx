@@ -239,7 +239,7 @@ export const SearchItemForm: React.FC<ISearchFormComp> = ({ filter = true, reset
                   }
                   children={
                     <Input
-                      style={{ borderRadius: '999px', paddingLeft: token.size }}
+                      style={{ paddingLeft: token.size }}
                       placeholder='Enter keyword...'
                       prefix={
                         <SearchOutlined
@@ -451,7 +451,7 @@ export const SearchItemForm: React.FC<ISearchFormComp> = ({ filter = true, reset
           menu={{ items: addNewType, onClick: handleAddMenuClick }}
           placement='bottomRight'
         >
-          <Button type='primary' shape='round' icon={<PlusOutlined />}>
+          <Button type='primary' icon={<PlusOutlined />}>
             <span className={appStyle.fromTablet}>Add</span>
           </Button>
         </Dropdown>

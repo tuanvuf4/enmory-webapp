@@ -240,7 +240,7 @@ export const appTheme: ThemeConfig = {
       headerBg: 'transparent',
       headerFontSize: 16,
       headerHeight: 48,
-      bodyPadding: 24,
+      bodyPadding: 16,
       headerPaddingSM: 12,
       headerPadding: 24,
     },

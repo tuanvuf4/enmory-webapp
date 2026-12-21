@@ -31,7 +31,6 @@ export const AppHeader = ({ styles }: IAppHeader) => {
       <div
         className={appStyle.box}
         style={{
-          borderRadius: 40,
           padding: '12px 16px',
         }}
       >

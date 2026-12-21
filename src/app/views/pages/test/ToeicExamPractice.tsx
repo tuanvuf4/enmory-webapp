@@ -16,6 +16,7 @@ import {
   theme,
 } from 'antd'
 import {
+  ArrowLeftOutlined,
   CheckCircleOutlined,
   ClockCircleOutlined,
   CustomerServiceOutlined,
@@ -381,6 +382,9 @@ export const ToeicExamPractice: React.FC<ToeicExamPracticeProps> = ({
       <Card size='small'>
         <div className='flex flex-wrap items-center justify-between gap-3'>
           <Flex align='center' wrap gap={token.size / 2}>
+            <Button icon={<ArrowLeftOutlined />} onClick={() => onExit()}>
+              Back
+            </Button>
             <Title level={5} style={{ margin: 0 }}>
               {exam.title}
             </Title>

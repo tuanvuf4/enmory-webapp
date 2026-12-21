@@ -4,7 +4,6 @@ import { usePrompt } from '@/helpers/hooks'
 import { useBlogModal } from '@/helpers/hooks/useBlogModal'
 import { IClassifiedVocabItem } from '@/models/vocabClassification.model'
 import { formatBlogCategoryValue } from '@/services/firebase/api/blogCategories.api'
-import appStyle from '@/style/appStyle.module.scss'
 import { BilingualReader, NotFound, PageTitle, Tags } from '@/views/components'
 import { VocabClassificationTabs } from '@/views/features/vocabClassification'
 import { Widget } from '@/views/features/widget/Widget'
@@ -101,7 +100,7 @@ export const BlogDetail: React.FC<BlogDetailProps> = ({ id: propId }) => {
   }
 
   return (
-    <div className={appStyle.container}>
+    <>
       <Button type='text' icon={<ArrowLeftOutlined />} onClick={handleBack} className='!mb-3'>
         Back to blogs
       </Button>
@@ -212,7 +211,7 @@ export const BlogDetail: React.FC<BlogDetailProps> = ({ id: propId }) => {
           )
         )}
       </Spin>
-    </div>
+    </>
   )
 }
 

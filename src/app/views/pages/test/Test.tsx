@@ -310,7 +310,7 @@ export const Test = () => {
         <Empty description='Chưa có đề thi nào'>
           {isAdmin && (
             <Button type='primary' icon={<RobotOutlined />} onClick={() => setIsAiModalOpen(true)}>
-              Tạo đề bằng AI
+              Create
             </Button>
           )}
         </Empty>
@@ -335,7 +335,7 @@ export const Test = () => {
                     icon={<PlayCircleOutlined />}
                     onClick={() => handleResumeExam(exam)}
                   >
-                    Làm tiếp ({savedAnsweredCount})
+                    Resume
                   </Button>,
                 ]
               : []),
@@ -345,7 +345,7 @@ export const Test = () => {
               icon={<PlayCircleOutlined />}
               onClick={() => openLaunchModal(exam)}
             >
-              {savedProgress ? 'Làm mới' : 'Luyện đề'}
+              {savedProgress ? 'Redo' : 'Practice'}
             </Button>,
           ]
 
@@ -353,11 +353,11 @@ export const Test = () => {
             cardActions.push(
               <Popconfirm
                 key='delete'
-                title='Xóa đề thi này khỏi hệ thống?'
+                title='Do you want to delete this test?'
                 onConfirm={() => handleDeleteExam(exam.id)}
               >
                 <Button type='link' danger icon={<DeleteOutlined />}>
-                  Xóa
+                  Delete
                 </Button>
               </Popconfirm>,
             )
@@ -416,7 +416,7 @@ export const Test = () => {
                 </Text>
                 <div>
                   <Text type='secondary' style={{ fontSize: 12 }}>
-                    Nộp lúc: {new Date(att.submittedAt).toLocaleString('vi-VN')} • Thời gian:{' '}
+                    Finished: {new Date(att.submittedAt).toLocaleString('vi-VN')} • Duration:{' '}
                     {Math.floor(att.durationSeconds / 60)}p {att.durationSeconds % 60}s
                   </Text>
                 </div>
@@ -424,7 +424,7 @@ export const Test = () => {
 
               <Space wrap>
                 <Tag color='geekblue' style={{ fontSize: 14, padding: '3px 10px' }}>
-                  Tổng: {att.totalScore}/990
+                  Total: {att.totalScore}/990
                 </Tag>
                 <Tag color='blue'>
                   L: {att.listeningScore} ({att.listeningCorrect}/{att.listeningTotal})
@@ -438,7 +438,7 @@ export const Test = () => {
                   icon={<EyeOutlined />}
                   onClick={() => handleViewPastAttempt(att)}
                 >
-                  Xem kết quả
+                  View Result
                 </Button>
                 <Popconfirm
                   title='Xóa lịch sử làm bài này?'
@@ -465,14 +465,13 @@ export const Test = () => {
               <Space direction='vertical' size={token.size / 2}>
                 <Flex align='center' gap={6}>
                   <Title level={4} style={{ margin: 0 }}>
-                    Bộ đề luyện thi
+                    Practice Tests
                   </Title>
                   <Tag color={isAdmin ? 'gold' : 'blue'}>{isAdmin ? 'Admin' : 'Kho đề chung'}</Tag>
                 </Flex>
                 <Text type='secondary'>
-                  Kho đề chung cho tất cả người dùng luyện nghe & đọc, lưu kết quả riêng theo từng
-                  tài khoản.
-                  {!isAdmin && ' (Chỉ Admin mới có quyền tạo hoặc xóa đề thi)'}
+                  A shared collection of exercises for all users to practice listening and reading
+                  {!isAdmin && ' (Only Admin can create new tests)'}
                 </Text>
               </Space>
               <Space wrap>
@@ -481,7 +480,7 @@ export const Test = () => {
                   loading={isSyncing}
                   onClick={() => handleSync(false)}
                 >
-                  Đồng bộ
+                  Sync
                 </Button>
                 {isAdmin && (
                   <Button
@@ -489,7 +488,7 @@ export const Test = () => {
                     icon={<RobotOutlined />}
                     onClick={() => setIsAiModalOpen(true)}
                   >
-                    Tạo đề
+                    Create
                   </Button>
                 )}
               </Space>
@@ -502,7 +501,7 @@ export const Test = () => {
               items={[
                 {
                   key: 'exams',
-                  label: `Danh sách đề thi (${exams.length})`,
+                  label: `List (${exams.length})`,
                   children: renderExamList(),
                 },
                 {
@@ -510,7 +509,7 @@ export const Test = () => {
                   label: (
                     <Space size={6}>
                       <HistoryOutlined />
-                      <span>Lịch sử của bạn ({attempts.length})</span>
+                      <span>History ({attempts.length})</span>
                     </Space>
                   ),
                   children: renderAttemptHistory(),
@@ -557,7 +556,7 @@ export const Test = () => {
       {/* Practice Configuration Modal */}
       <Modal
         open={Boolean(launchExam)}
-        title={`Cấu hình luyện đề: ${launchExam?.title || ''}`}
+        title={`${launchExam?.title || ''}`}
         onCancel={() => setLaunchExam(null)}
         onOk={handleStartPractice}
         okText='Bắt đầu làm bài'
@@ -568,21 +567,21 @@ export const Test = () => {
             <Text strong>Chọn nhanh chế độ:</Text>
             <div className='flex flex-wrap gap-2 mt-2'>
               <Button size='small' onClick={() => setSelectedParts(launchAvailableParts)}>
-                Full Test (Tất cả)
+                Full Test
               </Button>
               <Button
                 size='small'
                 icon={<CustomerServiceOutlined />}
                 onClick={() => setSelectedParts(launchAvailableParts.filter((p) => p <= 4))}
               >
-                Chỉ Listening (Parts 1–4)
+                Listening (Parts 1–4)
               </Button>
               <Button
                 size='small'
                 icon={<ReadOutlined />}
                 onClick={() => setSelectedParts(launchAvailableParts.filter((p) => p >= 5))}
               >
-                Chỉ Reading (Parts 5–7)
+                Reading (Parts 5–7)
               </Button>
             </div>
           </div>

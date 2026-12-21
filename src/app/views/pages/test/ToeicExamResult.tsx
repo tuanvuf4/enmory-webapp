@@ -255,10 +255,10 @@ export const ToeicExamResult: React.FC<ToeicExamResultProps> = ({
         <div className='flex flex-wrap items-center justify-between gap-3 mb-4'>
           <Space>
             <Button icon={<ArrowLeftOutlined />} onClick={onBackToList}>
-              Danh sách đề thi
+              Back
             </Button>
             <Button type='primary' icon={<RedoOutlined />} onClick={onRetry}>
-              Làm lại đề này
+              Retake
             </Button>
           </Space>
           <Space>

@@ -19,6 +19,24 @@ import {
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod'
+import {
+  ExamInputError,
+  applyParts,
+  assertDocSize,
+  buildProgress,
+  defaultDescription,
+  defaultTitle,
+  describeCollection,
+  normalizeParts,
+} from './exam-builder.mjs'
+import {
+  SCOPES,
+  SUPPORTED_EXAMS,
+  describeBlueprint,
+  parseExamType,
+  resolveBlueprint,
+  resolveScope,
+} from './exam-blueprints.mjs'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -504,9 +522,88 @@ const VocabItemSchema = z.object({
   meanings: z.array(MeaningSchema).optional().default([]).describe('Meanings, IPA, and examples'),
 })
 
+const ExamQuestionSchema = z.object({
+  type: z
+    .enum(['MCQ', 'TF', 'TFNG', 'YNNG', 'FILL', 'SHORT', 'MATCHING', 'WRITING', 'SPEAKING'])
+    .optional()
+    .default('MCQ')
+    .describe(
+      'MCQ (single choice, answer = option letter), TF (TRUE/FALSE), TFNG (TRUE/FALSE/NOT GIVEN), YNNG (YES/NO/NOT GIVEN), FILL/SHORT (typed answer), MATCHING (pick from shared options), WRITING/SPEAKING (open task, no fixed answer)',
+    ),
+  prompt: z
+    .string()
+    .optional()
+    .default('')
+    .describe('Question text. May be omitted only where the blueprint defines a default (TOEIC Part 1, 2, 6).'),
+  options: z
+    .array(z.string())
+    .optional()
+    .describe('Choices in order A, B, C... WITHOUT the "(A)" prefix. MCQ/MATCHING only; TOEIC Part 1/2 may omit them.'),
+  answer: z
+    .union([z.string(), z.array(z.string())])
+    .optional()
+    .describe(
+      'MCQ/MATCHING: option letter ("B"). TF/TFNG/YNNG: TRUE/FALSE/NOT GIVEN or YES/NO/NOT GIVEN. FILL/SHORT: the answer, or a list of accepted alternatives. Not used for WRITING/SPEAKING.',
+    ),
+  explanation: z
+    .string()
+    .optional()
+    .default('')
+    .describe('Explanation in Vietnamese: why the answer is right and why the distractors are wrong.'),
+  sampleAnswer: z.string().optional().describe('Model answer (WRITING/SPEAKING, optional elsewhere)'),
+  rubric: z.string().optional().describe('Scoring notes/criteria (WRITING/SPEAKING)'),
+})
+
+const ExamItemSchema = z.object({
+  title: z.string().optional().describe('Short title of the conversation / talk / passage'),
+  instructions: z.string().optional().describe('Directions shown above the questions'),
+  passages: z
+    .array(z.string())
+    .optional()
+    .describe('Reading text(s): one string per document (TOEIC Part 7 double/triple = 2/3 strings)'),
+  audioScript: z
+    .string()
+    .optional()
+    .describe('Listening transcript, one speaker turn per line. The web TTS reads it when there is no audioUrl.'),
+  audioUrl: z.string().optional().describe('Optional URL of a real audio file'),
+  imageUrl: z.string().optional().describe('Optional image URL (or data URL)'),
+  imageSvg: z
+    .string()
+    .optional()
+    .describe('Optional inline <svg>...</svg> illustration (no text inside for photo questions); converted to a data URL'),
+  sharedOptions: z
+    .array(z.string())
+    .optional()
+    .describe('Option list shared by all questions of this item (e.g. IELTS matching headings); used by questions without own options'),
+  questions: z.array(ExamQuestionSchema).min(1).describe('Questions that share this stimulus'),
+})
+
+const ExamPartSchema = z.object({
+  key: z
+    .string()
+    .min(1)
+    .describe('Part key from get_exam_blueprint (TOEIC "1".."7", IELTS "L1"/"R2"/"W1"/"S3", TOPIK/HSK "L"/"R"/"W", ...)'),
+  name: z.string().optional().describe('Only for exam types without a preset blueprint'),
+  section: z.string().optional().describe('Only for exam types without a preset blueprint (e.g. listening)'),
+  items: z.array(ExamItemSchema).min(1),
+})
+
+const TOEIC_EXAMS_COLLECTION = describeCollection('TOEIC')
+const EXAM_ITEM_SHAPE =
+  '{"parts":[{"key":"3","items":[{"title":"Booking a venue","audioScript":"Woman: ...\\nMan: ...","questions":[{"prompt":"Why is the woman calling?","options":["...","...","...","..."],"answer":"B","explanation":"..."}]}]}]}'
+
+// create_exam does read-modify-write on one document; serialise calls so parallel tool calls
+// (e.g. two parts of the same exam) cannot overwrite each other.
+let examWriteQueue = Promise.resolve()
+function runExamExclusive(task) {
+  const run = examWriteQueue.then(task, task)
+  examWriteQueue = run.catch(() => {})
+  return run
+}
+
 const server = new McpServer({
   name: 'enmory-mcp',
-  version: '1.0.0',
+  version: '1.1.0',
 })
 
 server.tool(
@@ -853,6 +950,229 @@ server.tool(
       }
     }
   },
+)
+
+server.tool(
+  'get_exam_blueprint',
+  'Get the official structure (sections, parts, question counts, option counts, timing, authoring format) of an exam type so you can build a complete test with create_exam. Presets: TOEIC, IELTS (academic|general), TOEFL, TOPIK (I|II), HSK (level 1-6; "HKS" is accepted as a typo). Call it with no examType to list presets. Default scope is "full" (the whole test).',
+  {
+    examType: z.string().optional().describe('TOEIC, IELTS, TOEFL, TOPIK, HSK, ... Omit to list the supported exams.'),
+    variant: z
+      .string()
+      .optional()
+      .describe('IELTS: academic|general. TOPIK: I|II. HSK: 1-6 (required). TOEIC/TOEFL: not needed.'),
+    scope: z
+      .enum(SCOPES)
+      .optional()
+      .default('full')
+      .describe('full = whole test (default); section = only the sections in include; part = only the parts in include; custom = free counts'),
+    include: z
+      .array(z.string())
+      .optional()
+      .default([])
+      .describe('Section keys (scope=section, e.g. ["listening"]) or part keys (scope=part, e.g. ["5","6"])'),
+  },
+  async ({ examType, variant, scope, include }) => {
+    try {
+      if (!examType) {
+        return {
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify({
+                supported: Object.entries(SUPPORTED_EXAMS).map(([type, info]) => ({ examType: type, ...info })),
+                note: 'Other exam types are accepted by create_exam with scope "custom" (you define the part keys).',
+              }),
+            },
+          ],
+        }
+      }
+      const { type, blueprint } = resolveBlueprint(examType, variant)
+      if (!blueprint) {
+        return {
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify({
+                examType: type,
+                preset: false,
+                note: `No preset for ${type}. Use create_exam with scope "custom" and your own parts (key, name, section, items).`,
+                supported: Object.keys(SUPPORTED_EXAMS),
+              }),
+            },
+          ],
+        }
+      }
+      const scopeInfo = resolveScope(blueprint, scope, include)
+      return {
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify({
+              ...describeBlueprint(blueprint, scopeInfo),
+              howToBuild:
+                'Call create_exam once per part (or a few parts) - a full test is too big for one call. First call returns examId; pass it back for the remaining parts. Re-sending a part key replaces that part.',
+              partsShape: EXAM_ITEM_SHAPE,
+            }),
+          },
+        ],
+      }
+    } catch (error) {
+      return {
+        isError: true,
+        content: [
+          {
+            type: 'text',
+            text: `Failed to get blueprint: ${error instanceof Error ? error.message : String(error)}`,
+          },
+        ],
+      }
+    }
+  },
+)
+
+server.tool(
+  'create_exam',
+  `Create (or extend) a practice exam set for the configured UID from questions YOU have written, validated against the official structure of the exam. Default scope is "full" = the complete test. Call get_exam_blueprint first to see the parts and counts. A full test is large: send it part by part - the first call creates the exam and returns examId, later calls pass examId to add parts (re-sending a part key replaces it). The response reports per-part progress and which parts are still missing, so keep calling until complete=true. TOEIC is saved to Firestore "${TOEIC_EXAMS_COLLECTION}" (the web app shows it under "Bộ đề luyện thi"); every other exam goes to "exam_sets" (no web viewer yet). Write prompts/passages in the exam's language and explanations in Vietnamese. Real audio/photos are not produced: give listening items an audioScript transcript, and Part 1 style photos via imageUrl or an inline imageSvg. Parts shape example: ${EXAM_ITEM_SHAPE}`,
+  {
+    examType: z.string().min(1).describe('TOEIC, IELTS, TOEFL, TOPIK, HSK (or "HKS"), ... Free text for other exams (needs scope "custom").'),
+    variant: z
+      .string()
+      .optional()
+      .describe('IELTS: academic|general. TOPIK: I|II. HSK: 1-6 (required). Ignored for TOEIC/TOEFL. Omit when appending (taken from the exam).'),
+    parts: z.array(ExamPartSchema).min(1).describe('Parts to add or replace in this call'),
+    title: z.string().optional().describe('Exam title (default: "<exam> - Full Test")'),
+    level: z.string().optional().describe('Target level/score, e.g. TOEIC "600-750", IELTS "6.5", TOPIK "Level 4"'),
+    topic: z.string().optional().describe('Theme of the test, e.g. "Business & finance"'),
+    description: z.string().optional().describe('Optional description (default is generated)'),
+    durationMinutes: z.number().int().min(1).max(600).optional().describe('Minutes allowed. Default: the official duration of the exam, or 120 for exams without a preset'),
+    scope: z
+      .enum(SCOPES)
+      .optional()
+      .describe('full (default when creating) | section | part | custom. When appending it defaults to the exam\'s stored scope.'),
+    include: z
+      .array(z.string())
+      .optional()
+      .describe('Section keys (scope=section) or part keys (scope=part)'),
+    examId: z
+      .string()
+      .optional()
+      .describe('Id returned by an earlier create_exam call: add/replace parts of that exam instead of creating a new one'),
+    dryRun: z
+      .boolean()
+      .optional()
+      .default(false)
+      .describe('Validate and report progress without writing to Firestore'),
+  },
+  (args) =>
+    runExamExclusive(async () => {
+      try {
+        const { type: parsedType } = parseExamType(args.examType, args.variant)
+        const collectionName = describeCollection(parsedType)
+
+        let existing = null
+        if (args.examId) {
+          const snap = await getDoc(doc(db, collectionName, args.examId))
+          if (!snap.exists() || snap.data().is_deleted) {
+            throw new ExamInputError(`Exam "${args.examId}" was not found in ${collectionName}.`)
+          }
+          existing = snap.data()
+          if (existing.uid !== DEFAULT_UID) {
+            throw new ExamInputError(`Exam "${args.examId}" belongs to another user and cannot be modified here.`)
+          }
+        }
+
+        const { type, blueprint } = resolveBlueprint(args.examType, args.variant || existing?.variant)
+        if (existing?.variant && blueprint && existing.variant !== blueprint.variant) {
+          throw new ExamInputError(
+            `Exam "${args.examId}" is ${type} ${existing.variant}, not ${blueprint.variant}.`,
+          )
+        }
+
+        const scopeInfo = resolveScope(blueprint, args.scope ?? existing?.scope ?? 'full', args.include ?? existing?.include ?? [])
+        const { parts, warnings: partWarnings } = normalizeParts(args.parts, scopeInfo.specs)
+
+        const level = args.level?.trim() || undefined
+        const topic = args.topic?.trim() || undefined
+        const meta = {
+          title: args.title?.trim() || (existing ? undefined : defaultTitle(blueprint, type, scopeInfo)),
+          description: args.description?.trim() ?? (existing ? undefined : defaultDescription({ topic, level })),
+          level,
+          topic,
+          durationMinutes: args.durationMinutes,
+          variant: blueprint ? undefined : args.variant?.trim(),
+        }
+
+        const built = applyParts({
+          type,
+          blueprint,
+          scopeInfo,
+          existing,
+          parts,
+          meta,
+          uid: DEFAULT_UID,
+          now: Date.now(),
+        })
+        const payload = removeUndefinedFields(built.doc)
+        const sizeBytes = assertDocSize(payload)
+        const progress = buildProgress({ scopeInfo, counts: built.counts, totalQuestions: built.totalQuestions })
+
+        let examId = args.examId
+        let action = existing ? 'updated' : 'created'
+        if (args.dryRun) {
+          action = 'validated (dry run, nothing written)'
+        } else if (existing) {
+          await setDoc(doc(db, collectionName, args.examId), payload)
+        } else {
+          const docRef = await addDoc(collection(db, collectionName), payload)
+          examId = docRef.id
+        }
+
+        let nextStep
+        if (args.dryRun) nextStep = 'Dry run only. Repeat the call without dryRun to save.'
+        else if (progress.complete === false) {
+          nextStep = `Incomplete. Call create_exam again with examId="${examId}" and parts for: ${progress.remainingParts.join(', ')}.`
+        } else if (progress.complete === true) nextStep = 'Exam is complete.'
+
+        return {
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify({
+                isSuccess: true,
+                action,
+                examId: args.dryRun ? undefined : examId,
+                collection: collectionName,
+                uid: DEFAULT_UID,
+                examType: type,
+                variant: payload.variant,
+                title: payload.title,
+                scope: scopeInfo.scope,
+                include: scopeInfo.include,
+                viewableInWebapp: type === 'TOEIC',
+                sizeKB: Math.round(sizeBytes / 1024),
+                progress,
+                warnings: [...scopeInfo.warnings, ...partWarnings],
+                nextStep,
+              }),
+            },
+          ],
+        }
+      } catch (error) {
+        const isInput = error instanceof ExamInputError
+        return {
+          isError: true,
+          content: [
+            {
+              type: 'text',
+              text: isInput
+                ? `Invalid exam input (nothing was written):\n${error.message}`
+                : `Failed to create exam: ${error instanceof Error ? error.message : String(error)}`,
+            },
+          ],
+        }
+      }
+    }),
 )
 
 const transport = new StdioServerTransport()

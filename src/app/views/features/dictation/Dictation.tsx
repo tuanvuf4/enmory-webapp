@@ -205,7 +205,7 @@ export const Dictation: React.FC<IDictationProps> = ({
   const containerRef = useRef<HTMLDivElement>(null)
 
   const isLastQuestion = history.length > 0 && safeCurrentIndex === history.length - 1
-  const batchSize = user?.configuration?.numberOfListeningSentences || 10
+  const batchSize = user?.configuration?.numberOfDictationSentences || 10
 
   // Stable state ref for async operations
   const stateRef = useRef({

@@ -182,8 +182,8 @@ const Setting = () => {
       ...cleanConfig,
       itemTags: user?.configuration?.itemTags || [],
       blogTags: user?.configuration?.blogTags || [],
-      numberOfListeningSentences:
-        config?.numberOfListeningSentences ?? appSetting.meta.numberOfListeningSentences,
+      numberOfDictationSentences:
+        config?.numberOfDictationSentences ?? appSetting.meta.numberOfDictationSentences,
       defaultAiModel: config?.defaultAiModel || appSetting.meta.defaultAiModel,
       defaultTtsModel: config?.defaultTtsModel || appSetting.meta.defaultTtsModel,
       defaultTtsVoice: config?.defaultTtsVoice || appSetting.meta.defaultTtsVoice,
@@ -286,8 +286,8 @@ const Setting = () => {
       | 'numberOfSlangInStudySet'
       | 'numberOfCollocationsInStudySet'
       | 'numberOfSentencesInStudySet'
-      | 'numberOfExampleReview'
-      | 'numberOfListeningSentences'
+      | 'numberOfInteractiveQuiz'
+      | 'numberOfDictationSentences'
     >
     defaultKey: keyof typeof appSetting.meta
     options: SelectOption[]
@@ -332,17 +332,18 @@ const Setting = () => {
       options: appSetting.options.secondary,
     },
     {
-      label: 'Example Reviews',
-      name: 'numberOfExampleReview',
-      defaultKey: 'numberOfExampleReview',
+      label: 'Interactive Quiz',
+      name: 'numberOfInteractiveQuiz',
+      defaultKey: 'numberOfInteractiveQuiz',
       options: appSetting.options.secondary,
+      hint: 'Questions used in Interactive Quiz',
     },
     {
-      label: 'Listening Sentences',
-      name: 'numberOfListeningSentences',
-      defaultKey: 'numberOfListeningSentences',
+      label: 'Dictation',
+      name: 'numberOfDictationSentences',
+      defaultKey: 'numberOfDictationSentences',
       options: appSetting.options.secondary,
-      hint: 'Sentences used in listening practice',
+      hint: 'Sentences used in Dictation',
     },
   ]
 

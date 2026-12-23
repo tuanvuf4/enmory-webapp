@@ -60,7 +60,7 @@ interface IProps {
   title?: string
 }
 
-export const ListeningChart: React.FC<IProps> = ({ title = 'Dictation' }) => {
+export const DictationChart: React.FC<IProps> = ({ title = 'Dictation' }) => {
   const { token } = theme.useToken()
   const themeMode = useSelector((state: any) => state?.setting?.themeMode ?? 'light')
   const isDark = themeMode === 'dark'

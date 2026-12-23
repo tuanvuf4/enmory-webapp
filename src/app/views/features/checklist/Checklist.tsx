@@ -355,6 +355,33 @@ export const Checklist: React.FC = () => {
                 setCurrentPage(1)
               }}
               options={[
+                // {
+                //   label: (
+                //     <Space
+                //       size={6}
+                //       align='center'
+                //       style={{ width: '100%', justifyContent: 'center' }}
+                //     >
+                //       <span>All</span>
+                //       <Badge
+                //         count={total}
+                //         showZero
+                //         overflowCount={999}
+                //         style={{
+                //           backgroundColor: token.colorPrimary,
+                //           color: token.colorWhite,
+                //           fontSize: 11,
+                //           lineHeight: '16px',
+                //           height: 16,
+                //           minWidth: 16,
+                //           padding: '0 5px',
+                //           boxShadow: 'none',
+                //         }}
+                //       />
+                //     </Space>
+                //   ),
+                //   value: 'all',
+                // },
                 {
                   label: (
                     <Space
@@ -362,34 +389,7 @@ export const Checklist: React.FC = () => {
                       align='center'
                       style={{ width: '100%', justifyContent: 'center' }}
                     >
-                      <span>All</span>
-                      <Badge
-                        count={total}
-                        showZero
-                        overflowCount={999}
-                        style={{
-                          backgroundColor: token.colorPrimary,
-                          color: token.colorWhite,
-                          fontSize: 11,
-                          lineHeight: '16px',
-                          height: 16,
-                          minWidth: 16,
-                          padding: '0 5px',
-                          boxShadow: 'none',
-                        }}
-                      />
-                    </Space>
-                  ),
-                  value: 'all',
-                },
-                {
-                  label: (
-                    <Space
-                      size={6}
-                      align='center'
-                      style={{ width: '100%', justifyContent: 'center' }}
-                    >
-                      <span>Progress</span>
+                      <span>In-progress</span>
                       <Badge
                         count={toLearn}
                         showZero

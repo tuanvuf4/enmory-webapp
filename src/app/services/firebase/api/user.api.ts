@@ -50,8 +50,8 @@ const createUser = async (item: IUser): Promise<IHttpResponse<IUser>> => {
     const sanitizedConfig = {
       ...appSetting.meta,
       ...cleanConfig,
-      numberOfListeningSentences:
-        rawConfig.numberOfListeningSentences ?? appSetting.meta.numberOfListeningSentences,
+      numberOfDictationSentences:
+        rawConfig.numberOfDictationSentences ?? appSetting.meta.numberOfDictationSentences,
     }
 
     const userData: Partial<IUser> = removeUndefinedFields({
@@ -100,8 +100,8 @@ const userConfig = async (
     const sanitizedConfig = {
       ...appSetting.meta,
       ...cleanConfig,
-      numberOfListeningSentences:
-        item?.numberOfListeningSentences ?? appSetting.meta.numberOfListeningSentences,
+      numberOfDictationSentences:
+        item?.numberOfDictationSentences ?? appSetting.meta.numberOfDictationSentences,
     }
 
     const configData = removeUndefinedFields({
@@ -150,10 +150,10 @@ const updateUserConfig = async (
         cleanConfig.itemTags !== undefined ? cleanConfig.itemTags : existingConfig.itemTags || [],
       blogTags:
         cleanConfig.blogTags !== undefined ? cleanConfig.blogTags : existingConfig.blogTags || [],
-      numberOfListeningSentences:
-        config?.numberOfListeningSentences ??
-        existingConfig.numberOfListeningSentences ??
-        appSetting.meta.numberOfListeningSentences,
+      numberOfDictationSentences:
+        config?.numberOfDictationSentences ??
+        existingConfig.numberOfDictationSentences ??
+        appSetting.meta.numberOfDictationSentences,
     }
 
     const updateData = removeUndefinedFields({

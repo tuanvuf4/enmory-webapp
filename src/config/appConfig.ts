@@ -73,21 +73,9 @@ export const appConfig = {
       target: '_blank',
     },
     {
-      id: 6,
-      src: 'Merriam',
-      url: 'https://www.merriam-webster.com/dictionary/',
-      target: '_blank',
-    },
-    {
       id: 7,
       src: 'Dictionary',
       url: 'https://www.dictionary.com/browse/',
-      target: '_blank',
-    },
-    {
-      id: 8,
-      src: 'Longman',
-      url: 'https://www.ldoceonline.com/dictionary/',
       target: '_blank',
     },
     {
@@ -100,12 +88,6 @@ export const appConfig = {
       id: 11,
       src: 'Youglish',
       url: 'https://youglish.com/pronounce/',
-      target: '_blank',
-    },
-    {
-      id: 12,
-      src: 'Sentence',
-      url: 'https://sentencestack.com/q/',
       target: '_blank',
     },
     {
@@ -146,8 +128,8 @@ export const appSetting = {
     numberOfSlangInStudySet: 5,
     numberOfCollocationsInStudySet: 5,
     numberOfSentencesInStudySet: 5,
-    numberOfExampleReview: 10,
-    numberOfListeningSentences: 10,
+    numberOfInteractiveQuiz: 10,
+    numberOfDictationSentences: 10,
     community: true,
     showPlayer: true,
     references: [],
@@ -155,7 +137,7 @@ export const appSetting = {
     blogTags: [] as ITag[],
     role: 'user' as TRole,
     defaultAiModel: 'gemini-3.8-flash',
-    defaultTtsModel: 'gemini-4-argon',
+    defaultTtsModel: 'gemini-3.8-flash-tts',
     defaultTtsVoice: 'auto',
   },
   options: {

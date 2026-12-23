@@ -3,10 +3,7 @@ import { generateContentWithFallback } from './geminiCore.service'
 export type ReadingExamType = 'TOEIC' | 'IELTS'
 
 export type ReadingQuestionType =
-  | 'multiple_choice'
-  | 'true_false_not_given'
-  | 'yes_no_not_given'
-  | 'short_answer'
+  'multiple_choice' | 'true_false_not_given' | 'yes_no_not_given' | 'short_answer'
 
 export interface IReadingOption {
   key: string
@@ -212,10 +209,10 @@ Return ONLY valid JSON matching this exact structure (no markdown wrapper if pos
         const parsed = JSON.parse(cleanJsonText(text))
         return Boolean(
           parsed &&
-            typeof parsed.content === 'string' &&
-            parsed.content.length > 20 &&
-            Array.isArray(parsed.questions) &&
-            parsed.questions.length > 0,
+          typeof parsed.content === 'string' &&
+          parsed.content.length > 20 &&
+          Array.isArray(parsed.questions) &&
+          parsed.questions.length > 0,
         )
       } catch {
         return false

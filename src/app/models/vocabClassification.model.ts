@@ -3,13 +3,7 @@ export type TCEFRLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2'
 export const CEFR_LEVELS: readonly TCEFRLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const
 
 export type TVocabCategory =
-  | 'word'
-  | 'phrase'
-  | 'collocation'
-  | 'idiom'
-  | 'phrasal_verb'
-  | 'slang'
-  | 'other'
+  'word' | 'phrase' | 'collocation' | 'idiom' | 'phrasal_verb' | 'slang' | 'other'
 
 export interface IClassifiedVocabItem {
   id: string

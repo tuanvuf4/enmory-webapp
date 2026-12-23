@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "MCP server for adding and querying Enmory vocabulary and creating exam sets (TOEIC, IELTS, TOEFL, TOPIK, HSK, ...) in Firestore",
+  "description": "MCP server for adding and querying Enmory vocabulary and creating exam sets (TOEIC, IELTS, TOEFL, TOPIK, HSK, ...) and Interactive Quiz sets in Firestore",
   "main": "index.mjs",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.0",

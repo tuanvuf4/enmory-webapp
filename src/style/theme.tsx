@@ -245,8 +245,7 @@ export const appTheme: ThemeConfig = {
       headerPadding: 24,
     },
     Table: {
-      borderRadius: 8,
-      borderRadiusLG: 16,
+      borderRadius: 4,
       colorBgContainer: '#ffffff',
       colorBorder: '#dddff2',
       borderColor: '#dddff2',
@@ -551,8 +550,7 @@ export const appDarkTheme: ThemeConfig = {
       headerPadding: 24,
     },
     Table: {
-      borderRadius: 8,
-      borderRadiusLG: 16,
+      borderRadius: 4,
       colorBgContainer: 'rgba(23, 27, 69, 0.8)',
       colorBorder: 'rgba(130, 115, 255, 0.14)',
       borderColor: 'rgba(130, 115, 255, 0.14)',

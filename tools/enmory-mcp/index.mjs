@@ -37,6 +37,14 @@ import {
   resolveBlueprint,
   resolveScope,
 } from './exam-blueprints.mjs'
+import {
+  MAX_QUESTIONS,
+  QUIZ_COLLECTION,
+  QUIZ_TYPES,
+  QuizInputError,
+  TOPIC_MAX_LENGTH,
+  buildQuizDoc,
+} from './quiz-builder.mjs'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -1173,6 +1181,86 @@ server.tool(
         }
       }
     }),
+)
+
+server.tool(
+  'create_interactive_quiz',
+  `Create an Interactive Quiz set (short practice quiz) for the configured UID in the Firestore collection "${QUIZ_COLLECTION}", in the same shape the webapp's Interactive Quiz stores. Question types: "multiple-choice" (prompt, 2-6 distinct options without "A." prefixes, answerIndex 0-based), "fill-blank" (prompt with exactly one gap "____", answers = every accepted answer, first is canonical; the dashes shown to the learner follow the letter count of answers[0]) and "word-order" (prompt "Put the words in the correct order.", answers[0] = the correct sentence of 3-16 words). Every question needs explanation (English), explanationVi (Vietnamese) and translationVi (Vietnamese translation of the full sentence). The webapp default is 20 questions. Any invalid question rejects the whole call and nothing is written. Use dryRun to validate only.`,
+  {
+    topic: z
+      .string()
+      .describe(`What the quiz is about, shown as its label (max ${TOPIC_MAX_LENGTH} characters).`),
+    questions: z
+      .array(
+        z.object({
+          type: z.enum(QUIZ_TYPES).describe('multiple-choice | fill-blank | word-order'),
+          prompt: z.string().describe('Question text. fill-blank: a sentence with exactly one "____".'),
+          options: z.array(z.string()).optional().describe('multiple-choice only: 2-6 distinct options.'),
+          answerIndex: z
+            .number()
+            .int()
+            .optional()
+            .describe('multiple-choice only: 0-based index of the correct option.'),
+          answers: z
+            .array(z.string())
+            .optional()
+            .describe('fill-blank / word-order: accepted answers, the first one is canonical.'),
+          explanation: z.string().describe('Why the answer is right, in English.'),
+          explanationVi: z.string().describe('The explanation in Vietnamese.'),
+          translationVi: z.string().describe('Vietnamese translation of the complete sentence.'),
+        }),
+      )
+      .describe(`1 to ${MAX_QUESTIONS} questions.`),
+    dryRun: z.boolean().optional().describe('Validate only, write nothing. Default false.'),
+  },
+  async (args) => {
+    try {
+      const { doc: quizDoc, countByType } = buildQuizDoc({
+        topic: args.topic,
+        questions: args.questions,
+        uid: DEFAULT_UID,
+        now: Date.now(),
+      })
+      const payload = removeUndefinedFields(quizDoc)
+
+      let quizId
+      if (!args.dryRun) {
+        const docRef = await addDoc(collection(db, QUIZ_COLLECTION), payload)
+        quizId = docRef.id
+      }
+
+      return {
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify({
+              isSuccess: true,
+              action: args.dryRun ? 'validated (dry run, nothing written)' : 'created',
+              quizId,
+              collection: QUIZ_COLLECTION,
+              uid: DEFAULT_UID,
+              topic: payload.topic,
+              questionCount: payload.questionCount,
+              countByType,
+            }),
+          },
+        ],
+      }
+    } catch (error) {
+      const isInput = error instanceof QuizInputError
+      return {
+        isError: true,
+        content: [
+          {
+            type: 'text',
+            text: isInput
+              ? `Invalid quiz input (nothing was written):\n${error.message}`
+              : `Failed to create interactive quiz: ${error instanceof Error ? error.message : String(error)}`,
+          },
+        ],
+      }
+    }
+  },
 )
 
 const transport = new StdioServerTransport()

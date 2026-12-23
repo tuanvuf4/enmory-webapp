@@ -3,6 +3,7 @@ import { useItem, usePrefetchAllIotd, useSelector } from '@/core/hooks'
 import { IIotdDoc } from '@/models/item.model'
 import { Item } from '@/views/features/item/Item'
 import { Widget } from '@/views/features/widget/Widget'
+import { InteractiveQuiz } from '../interactiveQuiz'
 
 interface IIotdItemRowProps {
   iotd?: IIotdDoc | null
@@ -48,6 +49,10 @@ export const RightSidebar: React.FC = () => {
   return (
     <div className='lg:sticky lg:top-4'>
       <Space direction='vertical' size={16} style={{ width: '100%' }}>
+        <Widget title='Interactive Quiz'>
+          <InteractiveQuiz />
+        </Widget>
+
         {hasAnyIotd && (
           <Widget title='Items of the day'>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

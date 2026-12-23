@@ -10,9 +10,10 @@ import {
   TopTagsChart,
   SummaryStats,
   RetentionChart,
-  ListeningChart,
+  DictationChart,
 } from '@/views/features/chart'
 import { PageTitle } from '@/views/components/pageTitle/PageTitle'
+import { QuizHistoryTable } from '@/views/features'
 
 const Statistic = () => {
   const { token } = theme.useToken()
@@ -95,11 +96,19 @@ const Statistic = () => {
           </Col>
         </Row>
 
-        {/* Row 4: Listening & Dictation Practice Analytics */}
+        {/* Row 4: Dictation Practice Analytics */}
         <Row justify='start' align='stretch'>
           <Col xs={24} style={{ display: 'flex' }}>
             <div style={{ width: '100%' }}>
-              <ListeningChart key={`listening-${refreshKey}`} />
+              <DictationChart key={`listening-${refreshKey}`} />
+            </div>
+          </Col>
+        </Row>
+
+        <Row justify='start' align='stretch'>
+          <Col xs={24} style={{ display: 'flex' }}>
+            <div style={{ width: '100%' }}>
+              <QuizHistoryTable />
             </div>
           </Col>
         </Row>

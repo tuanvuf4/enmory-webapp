@@ -106,14 +106,7 @@ export interface IDataChanges {
 
 export type SyncMode = 'sync' | 'full-sync'
 export type SyncType =
-  | 'all'
-  | 'item'
-  | 'blog'
-  | 'dictation'
-  | 'toeic'
-  | 'reading'
-  | 'speakingSet'
-  | 'flashCard'
+  'all' | 'item' | 'blog' | 'dictation' | 'toeic' | 'reading' | 'speakingSet' | 'flashCard'
 
 export interface ISyncOptions {
   mode?: SyncMode
@@ -1597,11 +1590,11 @@ export const syncService = {
         const hasCloudSpeakingSets = Boolean(cloudSpeakingSetSnap && !cloudSpeakingSetSnap.empty)
         const hasCloudToeic = Boolean(
           (cloudToeicExamSnap && !cloudToeicExamSnap.empty) ||
-            (cloudToeicAttemptSnap && !cloudToeicAttemptSnap.empty),
+          (cloudToeicAttemptSnap && !cloudToeicAttemptSnap.empty),
         )
         const hasCloudReading = Boolean(
           (cloudReadingTestSnap && !cloudReadingTestSnap.empty) ||
-            (cloudReadingAttemptSnap && !cloudReadingAttemptSnap.empty),
+          (cloudReadingAttemptSnap && !cloudReadingAttemptSnap.empty),
         )
 
         const toeicHasChanges = hasCloudToeic || localToeicExamCount > 0

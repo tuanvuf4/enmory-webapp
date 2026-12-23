@@ -3,6 +3,7 @@ import { Button, Flex, theme } from 'antd'
 import React from 'react'
 import appStyle from '@/style/appStyle.module.scss'
 import { useSelector } from '@/core/hooks'
+import clsx from 'clsx'
 
 export interface IReferenceItem {
   id: number
@@ -40,7 +41,7 @@ export const Reference: React.FC<IPros> = ({ origin, style, loadingId }) => {
           return (
             <Button
               key={key}
-              className={appStyle.referenceBtn}
+              className={clsx(appStyle.referenceBtn, '!px-2')}
               type='text'
               loading={loadingId === reference.id}
               disabled={!!loadingId && loadingId !== reference.id}

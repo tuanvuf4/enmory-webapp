@@ -14,8 +14,8 @@ export interface IUserConfig<R = number[]> {
   numberOfSlangInStudySet: number
   numberOfCollocationsInStudySet: number
   numberOfSentencesInStudySet: number
-  numberOfExampleReview: number
-  numberOfListeningSentences: number
+  numberOfInteractiveQuiz: number
+  numberOfDictationSentences: number
   references: R
   community: boolean
   showPlayer: boolean

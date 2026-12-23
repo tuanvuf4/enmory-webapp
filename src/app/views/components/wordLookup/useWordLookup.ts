@@ -196,10 +196,10 @@ export const useWordLookup = (rawWord: string, sentenceContext?: string) => {
 
     const hasAiData = Boolean(
       lookupData?.translation ||
-        lookupData?.definition ||
-        lookupData?.phonetic ||
-        lookupData?.note ||
-        lookupData?.grammar,
+      lookupData?.definition ||
+      lookupData?.phonetic ||
+      lookupData?.note ||
+      lookupData?.grammar,
     )
 
     const initialMeanings = hasAiData

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 
 export const GEMINI_MODELS = [
-  'gemini-4-argon',
   'gemini-3.8-flash',
   'gemini-3.6-flash',
   'gemini-3.5-flash',
@@ -52,11 +51,6 @@ export interface IGeminiModelOption {
 }
 
 export const GEMINI_MODEL_OPTIONS: IGeminiModelOption[] = [
-  {
-    value: 'gemini-4-argon',
-    label: 'Gemini 4', // (High - Khuyên dùng)
-    desc: 'Năng lực suy luận cao, tối ưu tra cứu từ điển chuyên sâu, chuẩn IPA và nghĩa chính xác',
-  },
   {
     value: 'gemini-3.8-flash',
     label: 'Gemini 3.8 Flash', // (High - Khuyên dùng)
@@ -173,7 +167,6 @@ export const buildFallbackModelChain = (
       initial,
       'gemini-3.8-flash',
       'gemini-3.5-flash',
-      'gemini-4-argon',
       'gemini-3.6-flash',
       'gemini-3.5-flash-lite',
       'gemini-3.1-flash-lite',
@@ -189,7 +182,6 @@ export const buildFallbackModelChain = (
  * Danh sách Gemini TTS Models chuẩn hóa chuyên biệt cho tạo âm thanh (speech/audio):
  */
 export const GEMINI_TTS_MODELS = [
-  'gemini-4-argon',
   'gemini-3.8-flash-lite-tts',
   'gemini-3.8-flash-tts',
   'gemini-3.1-flash-tts-preview',
@@ -200,7 +192,7 @@ export type TGeminiTtsModel = (typeof GEMINI_TTS_MODELS)[number]
 /**
  * Model TTS mặc định cho User Settings toàn hệ thống
  */
-export const DEFAULT_USER_TTS_MODEL: TGeminiTtsModel = 'gemini-4-argon'
+export const DEFAULT_USER_TTS_MODEL: TGeminiTtsModel = 'gemini-3.8-flash-tts'
 
 /**
  * Tên event phát ra khi người dùng đổi model TTS mặc định
@@ -219,11 +211,6 @@ export interface IGeminiTtsModelOption {
 }
 
 export const GEMINI_TTS_MODEL_OPTIONS: IGeminiTtsModelOption[] = [
-  {
-    value: 'gemini-4-argon',
-    label: 'Gemini 4',
-    desc: 'Mô hình Gemini 4 đa phương thức, tạo giọng đọc tự nhiên và chính xác cao',
-  },
   {
     value: 'gemini-3.8-flash-lite-tts',
     label: 'Gemini 3.8 Flash Lite TTS',

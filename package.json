@@ -15,6 +15,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@ant-design/cssinjs": "^2.2.0",
     "@ant-design/icons": "^5.5.1",
     "@ckeditor/ckeditor5-react": "^9.4.0",
     "@google/genai": "^2.30.0",

@@ -508,8 +508,8 @@ export class FirebaseAuthService {
             ...cleanConfig,
             itemTags,
             blogTags,
-            numberOfListeningSentences:
-              rawConfig.numberOfListeningSentences ?? appSetting.meta.numberOfListeningSentences,
+            numberOfDictationSentences:
+              rawConfig.numberOfDictationSentences ?? appSetting.meta.numberOfDictationSentences,
           },
         }
       }

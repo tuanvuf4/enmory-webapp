@@ -66,7 +66,7 @@ export const Example: React.FC<PropsWithChildren & IProps> = () => {
   const { openExampleModal } = useExampleModal()
   const { openItemModal } = useItemModal()
 
-  const size = user?.configuration?.numberOfExampleReview ?? 10
+  const size = user?.configuration?.numberOfInteractiveQuiz ?? 10
 
   const { Text } = Typography
 

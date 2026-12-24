@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { App, Modal, Button, Typography, Flex, theme, Tag } from 'antd'
+import { App, Modal, Button, Checkbox, Select, Typography, Flex, theme, Tag } from 'antd'
 import {
   CloudSyncOutlined,
   SyncOutlined,
@@ -7,7 +7,10 @@ import {
   UserOutlined,
 } from '@ant-design/icons'
 import { useNavigate } from 'react-router-dom'
-import { useSelector } from '@/core/hooks/redux'
+import { appSetting } from '@/config/appConfig'
+import { useDispatch, useSelector } from '@/core/hooks/redux'
+import { apiUser } from '@/services/firebase/api/user.api'
+import { authAction } from '@/store/reducers/auth.reducer'
 import {
   syncService,
   localDb,
@@ -19,6 +22,17 @@ import {
 import moment from 'moment'
 
 const { Text, Title } = Typography
+
+type TMuteDuration = '1h' | '12h' | '24h' | 'never'
+
+const getSnoozeStorageKey = (uid?: string) => `enmory_sync_snooze_until_${uid || 'default'}`
+
+const MUTE_OPTIONS: Array<{ label: string; value: TMuteDuration }> = [
+  { label: '1 hour', value: '1h' },
+  { label: '12 hours', value: '12h' },
+  { label: '24 hours', value: '24h' },
+  { label: "Don't ask again", value: 'never' },
+]
 
 export interface SyncChangeModalProps {
   open?: boolean
@@ -40,10 +54,13 @@ export const SyncChangeModal: React.FC<SyncChangeModalProps> = ({
   const { token } = theme.useToken()
   const { notification } = App.useApp()
   const navigate = useNavigate()
+  const dispatch = useDispatch()
   const { user, isAuth } = useSelector((state) => state.auth)
 
   const [internalOpen, setInternalOpen] = useState(false)
   const [changes, setChanges] = useState<IDataChanges | null>(null)
+  const [muteChecked, setMuteChecked] = useState(false)
+  const [muteDuration, setMuteDuration] = useState<TMuteDuration>('1h')
 
   const isControlled = controlledOpen !== undefined
   const isOpen = isControlled ? controlledOpen : internalOpen
@@ -58,6 +75,17 @@ export const SyncChangeModal: React.FC<SyncChangeModalProps> = ({
   // Detect data changes on initial page load / reload
   useEffect(() => {
     if (!isAuth || !user?.uid) return
+    if (user?.configuration?.showSyncModal === false) {
+      hasCheckedInitialRef.current = true
+      return
+    }
+    try {
+      const snoozeUntil = window.localStorage.getItem(getSnoozeStorageKey(user.uid))
+      if (snoozeUntil && Date.now() < Number(snoozeUntil)) {
+        hasCheckedInitialRef.current = true
+        return
+      }
+    } catch {}
     if (hasCheckedInitialRef.current || isCheckingRef.current) {
       return
     }
@@ -84,7 +112,7 @@ export const SyncChangeModal: React.FC<SyncChangeModalProps> = ({
 
     const timer = setTimeout(runDetection, 1200)
     return () => clearTimeout(timer)
-  }, [isAuth, user?.uid])
+  }, [isAuth, user?.uid, user?.configuration?.showSyncModal])
 
   // When controlled open is passed, verify changes and auto-close if none
   useEffect(() => {
@@ -106,11 +134,38 @@ export const SyncChangeModal: React.FC<SyncChangeModalProps> = ({
     } else {
       setInternalOpen(false)
     }
+    setMuteChecked(false)
     clearSyncFeedback()
+  }
+
+  const applyMutePreference = async () => {
+    if (!muteChecked || !user?.uid) return
+
+    if (muteDuration === 'never') {
+      const nextConfig = {
+        ...appSetting.meta,
+        ...user.configuration,
+        showSyncModal: false,
+      }
+      dispatch(authAction.updateUserConfig(nextConfig))
+      try {
+        await apiUser.updateUserConfig(nextConfig)
+      } catch (err) {
+        console.warn('Failed to persist showSyncModal=false:', err)
+      }
+      return
+    }
+
+    const hours = muteDuration === '1h' ? 1 : muteDuration === '12h' ? 12 : 24
+    const snoozeUntil = Date.now() + hours * 60 * 60 * 1000
+    try {
+      window.localStorage.setItem(getSnoozeStorageKey(user.uid), String(snoozeUntil))
+    } catch {}
   }
 
   const handleClose = () => {
     if (isSyncing) return
+    applyMutePreference()
     closeModalOnly()
     setChanges(null)
   }
@@ -330,6 +385,37 @@ export const SyncChangeModal: React.FC<SyncChangeModalProps> = ({
           <Text type='secondary' style={{ fontSize: 12 }}>
             Last synced: <Text style={{ fontSize: 12, fontWeight: 500 }}>{lastSyncLabel}</Text>
           </Text>
+        </Flex>
+
+        <Flex
+          align='center'
+          justify='space-between'
+          gap={10}
+          wrap='wrap'
+          style={{
+            marginTop: 16,
+            padding: '10px 12px',
+            borderRadius: token.borderRadius,
+            background: token.colorFillAlter,
+            border: `1px solid ${token.colorBorderSecondary}`,
+          }}
+        >
+          <Checkbox
+            checked={muteChecked}
+            onChange={(e) => setMuteChecked(e.target.checked)}
+            style={{ fontSize: 12.5 }}
+          >
+            Tắt thông báo trong
+          </Checkbox>
+
+          <Select
+            size='small'
+            value={muteDuration}
+            disabled={!muteChecked}
+            onChange={(val) => setMuteDuration(val as TMuteDuration)}
+            options={MUTE_OPTIONS}
+            style={{ width: 150 }}
+          />
         </Flex>
       </div>
     </Modal>

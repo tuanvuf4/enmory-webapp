@@ -718,7 +718,7 @@ export const useManualSync = (options?: IUseManualSyncOptions) => {
           }
           setSyncFeedback(feedback)
           if (showMessages) {
-            message.success(`Đồng bộ hoàn tất! ${details}`)
+            message.success(`Đồng bộ hoàn tất!`)
           }
         }
         return result

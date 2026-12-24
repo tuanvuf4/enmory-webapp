@@ -13,7 +13,15 @@
   padding: 14px 8px;
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  transition: all 0.25s ease;
+  transition: width 0.25s ease, padding 0.25s ease;
+
+  &.expanded {
+    @media (min-width: 992px) {
+      width: 108px;
+      align-items: center;
+      padding: 14px 8px;
+    }
+  }
 
   @media (max-width: 991px) {
     position: relative;

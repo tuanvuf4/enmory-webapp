@@ -2386,7 +2386,6 @@ export const Shadowing: React.FC<ShadowingProps> = ({
                 <Button
                   style={{ minWidth: 80 }}
                   icon={<RightOutlined />}
-                  type='primary'
                   onClick={handleNext}
                   disabled={examples.length <= 1}
                 />

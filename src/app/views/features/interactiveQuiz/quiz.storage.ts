@@ -1,4 +1,4 @@
-import { addDoc, collection, getDocs, query, where } from 'firebase/firestore'
+import { addDoc, collection, getDocs, query, where, writeBatch } from 'firebase/firestore'
 import { db } from '@/config/firebaseConfig'
 import { firebaseAuthService } from '@/services/firebase/authService'
 import { IQuizAnswer, IQuizQuestion, QuizQuestionType, QuizSource } from './quiz.model'
@@ -36,10 +36,17 @@ export interface IQuizHistoryEntry {
   answeredAt: number
 }
 
+export interface IStoredQuizDoc {
+  id: string
+  topic: string
+  questions: IQuizQuestion[]
+  createdAt: number
+  updatedAt: number
+}
+
 /**
- * Saves a generated quiz to Firestore and returns the id of the new document. Saving is best
- * effort: without a signed-in user, or when Firestore fails, the quiz still works and null is
- * returned.
+ * Deletes any previous quiz documents for the user in `InteractiveQuiz`, saves the new generated
+ * quiz to Firestore, and returns the id of the new document.
  */
 export const saveQuizToFirebase = async (
   topic: string,
@@ -49,6 +56,17 @@ export const saveQuizToFirebase = async (
   if (!user?.uid) return null
 
   try {
+    const existingSnap = await getDocs(
+      query(collection(db, QUIZ_COLLECTION), where('uid', '==', user.uid)),
+    )
+    const oldQuizRefs = existingSnap.docs.map((docSnap) => docSnap.ref)
+
+    for (let i = 0; i < oldQuizRefs.length; i += 400) {
+      const batch = writeBatch(db)
+      oldQuizRefs.slice(i, i + 400).forEach((ref) => batch.delete(ref))
+      await batch.commit()
+    }
+
     const now = Date.now()
     // Firestore rejects `undefined`: a JSON round trip drops those keys.
     const payload = JSON.parse(
@@ -65,6 +83,42 @@ export const saveQuizToFirebase = async (
     return ref.id
   } catch (err) {
     console.warn('[InteractiveQuiz] Could not save the quiz to Firestore:', err)
+    return null
+  }
+}
+
+/**
+ * Loads the latest saved quiz list for the signed-in user from Firestore (`InteractiveQuiz`).
+ */
+export const fetchLatestQuizFromFirebase = async (): Promise<IStoredQuizDoc | null> => {
+  const user = firebaseAuthService.getCurrentUser()
+  if (!user?.uid) return null
+
+  try {
+    const snapshot = await getDocs(
+      query(collection(db, QUIZ_COLLECTION), where('uid', '==', user.uid)),
+    )
+
+    const quizzes: IStoredQuizDoc[] = snapshot.docs
+      .map((docSnap) => {
+        const data = docSnap.data()
+        if (!Array.isArray(data.questions)) return null
+        const validQuestions = data.questions.filter(isStoredQuestion)
+        if (validQuestions.length === 0) return null
+        return {
+          id: docSnap.id,
+          topic: typeof data.topic === 'string' ? data.topic : '',
+          questions: validQuestions,
+          createdAt: typeof data.createdAt === 'number' ? data.createdAt : 0,
+          updatedAt: typeof data.updatedAt === 'number' ? data.updatedAt : 0,
+        }
+      })
+      .filter((item): item is IStoredQuizDoc => Boolean(item))
+      .sort((a, b) => (b.updatedAt || b.createdAt) - (a.updatedAt || a.createdAt))
+
+    return quizzes[0] || null
+  } catch (err) {
+    console.warn('[InteractiveQuiz] Could not load quiz from Firestore:', err)
     return null
   }
 }
@@ -113,7 +167,13 @@ export const saveQuizHistoryEntry = (
   const user = firebaseAuthService.getCurrentUser()
   if (user?.uid) {
     // Firestore rejects `undefined`: a JSON round trip drops those keys.
-    const payload = JSON.parse(JSON.stringify({ ...record, uid: user.uid, createdAt: answeredAt }))
+    const payload = JSON.parse(
+      JSON.stringify({
+        ...record,
+        uid: user.uid,
+        createdAt: answeredAt,
+      }),
+    )
     addDoc(collection(db, QUIZ_HISTORY_COLLECTION), payload).catch((err) => {
       console.warn('[InteractiveQuiz] Could not save the history to Firestore:', err)
     })

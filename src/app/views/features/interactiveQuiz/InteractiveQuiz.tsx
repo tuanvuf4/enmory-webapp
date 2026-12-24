@@ -6,6 +6,7 @@ import { IQuizAnswer, IQuizQuestion, QuizSource } from './quiz.model'
 import { generateQuiz } from './quiz.service'
 import {
   clearQuizHistory,
+  fetchLatestQuizFromFirebase,
   loadQuizProgress,
   saveQuizHistoryEntry,
   saveQuizProgress,
@@ -46,6 +47,7 @@ const toPickedTiles = (tiles: string[], sentence: string): number[] => {
 export const InteractiveQuiz: React.FC = () => {
   // The quiz that was in progress on this device, read once: a reload continues from there.
   const [restored] = useState(loadQuizProgress)
+  const uid = useSelector((state) => state.auth.user?.uid)
   const configuration = useSelector((state) => state.auth.user?.configuration)
 
   const [questions, setQuestions] = useState<IQuizQuestion[]>(() => restored?.questions ?? [])
@@ -58,6 +60,7 @@ export const InteractiveQuiz: React.FC = () => {
 
   const [topicOpen, setTopicOpen] = useState(false)
   const [generating, setGenerating] = useState(false)
+  const [loadingInitial, setLoadingInitial] = useState(false)
   const [error, setError] = useState('')
   // The last request the learner sent, offered again by "New Quiz" on the result screen.
   const [lastTopic, setLastTopic] = useState(restored?.lastTopic ?? '')
@@ -95,6 +98,36 @@ export const InteractiveQuiz: React.FC = () => {
       requestId.current += 1
     }
   }, [])
+
+  // Load the saved quiz list from Firestore on initialization when there is no local quiz yet.
+  useEffect(() => {
+    if (!uid || questions.length > 0) return
+
+    let cancelled = false
+    setLoadingInitial(true)
+    fetchLatestQuizFromFirebase()
+      .then((remoteQuiz) => {
+        if (cancelled || !remoteQuiz || remoteQuiz.questions.length === 0) return
+        setQuestions(prepareQuiz(remoteQuiz.questions))
+        setSource(
+          remoteQuiz.topic ? { kind: 'custom', topic: remoteQuiz.topic } : { kind: 'quick' },
+        )
+        setLastTopic(remoteQuiz.topic || '')
+        setQuizId(remoteQuiz.id)
+        setIndex(0)
+        setAnswers({})
+        setValue('')
+        setPicked([])
+        setFinished(false)
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingInitial(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [uid])
 
   // Remember where the learner is after every submit and every move, on this device only.
   useEffect(() => {
@@ -227,16 +260,6 @@ export const InteractiveQuiz: React.FC = () => {
 
   return (
     <section className={styles.quiz} aria-label='Interactive Quiz'>
-      {/* <div className={styles.header}>
-        <QuestionCircleOutlined className={styles.headerIcon} />
-        <h2 className={styles.title}>Interactive Quiz</h2>
-        {source.kind === 'custom' && (
-          <span className={styles.source} title={source.topic}>
-            {source.topic}
-          </span>
-        )}
-      </div> */}
-
       {questions.length > 0 && (
         <div
           className={styles.progress}
@@ -250,7 +273,7 @@ export const InteractiveQuiz: React.FC = () => {
         </div>
       )}
 
-      {!finished && !question && (
+      {!finished && !question && !loadingInitial && (
         <>
           <div className={styles.result}>
             <h3 className={styles.resultTitle}>No quiz yet</h3>
@@ -267,6 +290,12 @@ export const InteractiveQuiz: React.FC = () => {
             onSubmit={generate}
           />
         </>
+      )}
+
+      {!finished && !question && loadingInitial && (
+        <div className={styles.result}>
+          <p className={styles.resultText}>Loading your saved quiz...</p>
+        </div>
       )}
 
       {finished ? (

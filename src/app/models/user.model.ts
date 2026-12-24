@@ -19,6 +19,7 @@ export interface IUserConfig<R = number[]> {
   references: R
   community: boolean
   showPlayer: boolean
+  showSyncModal?: boolean
   itemTags?: ITag[]
   blogTags?: ITag[]
   role: TRole

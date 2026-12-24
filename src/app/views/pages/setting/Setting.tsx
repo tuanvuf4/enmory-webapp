@@ -30,6 +30,7 @@ import {
   RobotOutlined,
   PlayCircleOutlined,
   PauseCircleOutlined,
+  CloudSyncOutlined,
 } from '@ant-design/icons'
 import { useForm, Controller } from 'react-hook-form'
 import { useState, useEffect } from 'react'
@@ -184,6 +185,7 @@ const Setting = () => {
       blogTags: user?.configuration?.blogTags || [],
       numberOfDictationSentences:
         config?.numberOfDictationSentences ?? appSetting.meta.numberOfDictationSentences,
+      showSyncModal: config?.showSyncModal ?? appSetting.meta.showSyncModal,
       defaultAiModel: config?.defaultAiModel || appSetting.meta.defaultAiModel,
       defaultTtsModel: config?.defaultTtsModel || appSetting.meta.defaultTtsModel,
       defaultTtsVoice: config?.defaultTtsVoice || appSetting.meta.defaultTtsVoice,
@@ -463,9 +465,9 @@ const Setting = () => {
               </Col>
             </Row>
 
-            {/* ── Community & Player side by side ── */}
+            {/* ── Community, Player & Sync Modal ── */}
             <Row gutter={[token.size, token.size]}>
-              <Col xs={24} sm={12}>
+              <Col xs={24} sm={8}>
                 <SectionCard
                   icon={<TeamOutlined />}
                   title='Community'
@@ -488,7 +490,7 @@ const Setting = () => {
                 </SectionCard>
               </Col>
 
-              <Col xs={24} sm={12}>
+              <Col xs={24} sm={8}>
                 <SectionCard
                   icon={<SoundOutlined />}
                   title='Player'
@@ -501,6 +503,29 @@ const Setting = () => {
                       render={({ field: { onChange, value } }) => (
                         <Switch
                           checked={value}
+                          onChange={onChange}
+                          checkedChildren='On'
+                          unCheckedChildren='Off'
+                        />
+                      )}
+                    />
+                  </SettingRow>
+                </SectionCard>
+              </Col>
+
+              <Col xs={24} sm={8}>
+                <SectionCard
+                  icon={<CloudSyncOutlined />}
+                  title='Sync Modal'
+                  description='Auto sync prompt on load'
+                >
+                  <SettingRow label='Show Sync Modal' last>
+                    <Controller
+                      control={control}
+                      name='showSyncModal'
+                      render={({ field: { onChange, value } }) => (
+                        <Switch
+                          checked={value !== false}
                           onChange={onChange}
                           checkedChildren='On'
                           unCheckedChildren='Off'

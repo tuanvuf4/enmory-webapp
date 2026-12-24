@@ -132,6 +132,7 @@ export const appSetting = {
     numberOfDictationSentences: 10,
     community: true,
     showPlayer: true,
+    showSyncModal: true,
     references: [],
     itemTags: [] as ITag[],
     blogTags: [] as ITag[],

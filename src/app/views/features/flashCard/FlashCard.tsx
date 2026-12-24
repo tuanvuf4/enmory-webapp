@@ -20,6 +20,7 @@ import {
 import {
   CheckCircleOutlined,
   ClearOutlined,
+  CopyOutlined,
   DeleteOutlined,
   EyeOutlined,
   LeftOutlined,
@@ -173,6 +174,28 @@ export const FlashCard: React.FC = () => {
     }
   }
 
+  const handleCopyText = async (text: string) => {
+    const trimmed = text.trim()
+    if (!trimmed) return
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(trimmed)
+      } else {
+        const textArea = document.createElement('textarea')
+        textArea.value = trimmed
+        textArea.style.position = 'fixed'
+        textArea.style.opacity = '0'
+        document.body.appendChild(textArea)
+        textArea.select()
+        document.execCommand('copy')
+        document.body.removeChild(textArea)
+      }
+      message({ type: 'success', content: `Copied "${trimmed}"!` })
+    } catch {
+      message({ type: 'error', content: 'Failed to copy to clipboard.' })
+    }
+  }
+
   const handleDeleteCard = (card: IFlashCard) => {
     confirm({
       title: 'Delete flash card?',
@@ -298,7 +321,7 @@ export const FlashCard: React.FC = () => {
           window.clearTimeout(swipeTimeoutRef.current)
         }
         swipeTimeoutRef.current = window.setTimeout(() => {
-          handleReviewDecision(direction === 'right')
+          handleReviewDecision(direction === 'left')
           setSwipeExitDirection(null)
           setDragX(0)
           swipeTimeoutRef.current = null
@@ -670,11 +693,11 @@ export const FlashCard: React.FC = () => {
                       className={clsx(styles.swipeBadge, styles.swipeBadgeRight)}
                       style={{
                         opacity: swipeRightOpacity,
-                        color: token.colorSuccess,
+                        color: token.colorWarning,
                         backgroundColor: token.colorBgElevated,
                       }}
                     >
-                      <CheckCircleOutlined /> Got It
+                      <ReloadOutlined /> Still Learning
                     </div>
                   )}
                   {swipeLeftOpacity > 0 && (
@@ -682,11 +705,11 @@ export const FlashCard: React.FC = () => {
                       className={clsx(styles.swipeBadge, styles.swipeBadgeLeft)}
                       style={{
                         opacity: swipeLeftOpacity,
-                        color: token.colorWarning,
+                        color: token.colorSuccess,
                         backgroundColor: token.colorBgElevated,
                       }}
                     >
-                      <ReloadOutlined /> Still Learning
+                      <CheckCircleOutlined /> Got It
                     </div>
                   )}
                   <div className={clsx(styles.cardInner, isFlipped && styles.flipped)}>
@@ -716,6 +739,14 @@ export const FlashCard: React.FC = () => {
                               size='small'
                               icon={<EyeOutlined />}
                               onClick={() => handleViewCard(activeCard)}
+                            />
+                          </Tooltip>
+                          <Tooltip title='Copy'>
+                            <Button
+                              type='text'
+                              size='small'
+                              icon={<CopyOutlined />}
+                              onClick={() => handleCopyText(activeCard.front)}
                             />
                           </Tooltip>
                           <Tooltip title='Listen'>
@@ -765,6 +796,14 @@ export const FlashCard: React.FC = () => {
                               size='small'
                               icon={<EyeOutlined />}
                               onClick={() => handleViewCard(activeCard)}
+                            />
+                          </Tooltip>
+                          <Tooltip title='Copy'>
+                            <Button
+                              type='text'
+                              size='small'
+                              icon={<CopyOutlined />}
+                              onClick={() => handleCopyText(activeCard.back)}
                             />
                           </Tooltip>
                           <Tooltip title='Listen'>
@@ -946,6 +985,14 @@ export const FlashCard: React.FC = () => {
                             size='small'
                             icon={<EyeOutlined />}
                             onClick={() => handleViewCard(card)}
+                          />
+                        </Tooltip>
+                        <Tooltip title='Copy'>
+                          <Button
+                            type='text'
+                            size='small'
+                            icon={<CopyOutlined />}
+                            onClick={() => handleCopyText(card.front)}
                           />
                         </Tooltip>
                         <Tooltip title='Delete'>

@@ -75,6 +75,41 @@
   width: 100%;
   cursor: pointer;
   user-select: none;
+  touch-action: pan-y;
+}
+
+.cardSwipeWrapper {
+  position: relative;
+  width: 100%;
+  will-change: transform, opacity;
+}
+
+.swipeBadge {
+  position: absolute;
+  top: 14px;
+  z-index: 10;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  pointer-events: none;
+  border: 2px solid currentColor;
+  backdrop-filter: blur(4px);
+}
+
+.swipeBadgeRight {
+  left: 14px;
+  transform: rotate(-8deg);
+}
+
+.swipeBadgeLeft {
+  right: 14px;
+  transform: rotate(8deg);
 }
 
 .cardInner {

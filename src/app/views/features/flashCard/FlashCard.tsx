@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Button,
   Checkbox,
@@ -48,6 +48,8 @@ type StudyScope = 'learning' | 'all'
 type ListFilter = 'all' | 'learning' | 'mastered'
 
 const PAGE_SIZE = 10
+const SWIPE_THRESHOLD = 80
+const SWIPE_DEADZONE = 8
 
 const speakLocalText = (text: string) => {
   if (typeof window === 'undefined' || !('speechSynthesis' in window) || !text.trim()) return
@@ -84,6 +86,36 @@ export const FlashCard: React.FC = () => {
   const [currentIndex, setCurrentIndex] = useState(0)
   const [isFlipped, setIsFlipped] = useState(false)
   const [shuffleOrder, setShuffleOrder] = useState<string[]>([])
+
+  const [dragX, setDragX] = useState(0)
+  const [isDragging, setIsDragging] = useState(false)
+  const [swipeExitDirection, setSwipeExitDirection] = useState<'left' | 'right' | null>(null)
+
+  const pointerStateRef = useRef<{
+    pointerId: number | null
+    startX: number
+    startY: number
+    startTime: number
+    isHorizontalSwipe: boolean
+    hasMoved: boolean
+  }>({
+    pointerId: null,
+    startX: 0,
+    startY: 0,
+    startTime: 0,
+    isHorizontalSwipe: false,
+    hasMoved: false,
+  })
+  const suppressClickRef = useRef(false)
+  const swipeTimeoutRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (swipeTimeoutRef.current !== null) {
+        window.clearTimeout(swipeTimeoutRef.current)
+      }
+    }
+  }, [])
 
   const [isRandomPopoverOpen, setIsRandomPopoverOpen] = useState(false)
   const [randomCount, setRandomCount] = useState<number>(10)
@@ -189,6 +221,97 @@ export const FlashCard: React.FC = () => {
       goToCard(safeStudyIndex + 1)
     }
   }
+
+  const handleCardPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (swipeExitDirection !== null) return
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    if ((e.target as HTMLElement).closest('button, a, input, textarea, select')) return
+
+    pointerStateRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      startTime: Date.now(),
+      isHorizontalSwipe: false,
+      hasMoved: false,
+    }
+  }
+
+  const handleCardPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const state = pointerStateRef.current
+    if (state.pointerId !== e.pointerId) return
+
+    const dx = e.clientX - state.startX
+    const dy = e.clientY - state.startY
+
+    if (!state.isHorizontalSwipe) {
+      if (Math.abs(dx) < SWIPE_DEADZONE && Math.abs(dy) < SWIPE_DEADZONE) return
+      if (Math.abs(dx) > Math.abs(dy)) {
+        state.isHorizontalSwipe = true
+        state.hasMoved = true
+        setIsDragging(true)
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId)
+        } catch {
+          // Ignore pointer capture errors on unsupported targets
+        }
+      } else {
+        // Let vertical scrolling proceed without interference
+        state.pointerId = null
+        return
+      }
+    }
+
+    if (state.isHorizontalSwipe) {
+      setDragX(dx)
+    }
+  }
+
+  const handleCardPointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    const state = pointerStateRef.current
+    if (state.pointerId !== e.pointerId) return
+
+    const { startX, startTime, isHorizontalSwipe, hasMoved } = state
+    state.pointerId = null
+    setIsDragging(false)
+
+    if (hasMoved) {
+      suppressClickRef.current = true
+      window.setTimeout(() => {
+        suppressClickRef.current = false
+      }, 50)
+    }
+
+    if (e.type === 'pointerup' && isHorizontalSwipe) {
+      const dx = e.clientX - startX
+      const elapsed = Math.max(1, Date.now() - startTime)
+      const velocity = Math.abs(dx) / elapsed
+      const shouldSwipe =
+        Math.abs(dx) >= SWIPE_THRESHOLD || (Math.abs(dx) >= 40 && velocity >= 0.45)
+
+      if (shouldSwipe) {
+        const direction = dx > 0 ? 'right' : 'left'
+        setSwipeExitDirection(direction)
+        setDragX(direction === 'right' ? 360 : -360)
+
+        if (swipeTimeoutRef.current !== null) {
+          window.clearTimeout(swipeTimeoutRef.current)
+        }
+        swipeTimeoutRef.current = window.setTimeout(() => {
+          handleReviewDecision(direction === 'right')
+          setSwipeExitDirection(null)
+          setDragX(0)
+          swipeTimeoutRef.current = null
+        }, 200)
+        return
+      }
+    }
+
+    setDragX(0)
+  }
+
+  const swipeRightOpacity = dragX > 16 ? Math.min(1, (dragX - 16) / 64) : 0
+  const swipeLeftOpacity = dragX < -16 ? Math.min(1, (-dragX - 16) / 64) : 0
 
   const handleGenerateRandom = async (
     override?: Partial<{ count: number; catId: ECategory; mode: 'replace' | 'append' }>,
@@ -506,7 +629,19 @@ export const FlashCard: React.FC = () => {
             <>
               <div
                 className={styles.cardStage}
-                onClick={() => setIsFlipped((prev) => !prev)}
+                style={{ cursor: isDragging ? 'grabbing' : 'pointer' }}
+                onPointerDown={handleCardPointerDown}
+                onPointerMove={handleCardPointerMove}
+                onPointerUp={handleCardPointerEnd}
+                onPointerCancel={handleCardPointerEnd}
+                onClick={() => {
+                  if (suppressClickRef.current) {
+                    suppressClickRef.current = false
+                    return
+                  }
+                  if (swipeExitDirection !== null) return
+                  setIsFlipped((prev) => !prev)
+                }}
                 role='button'
                 tabIndex={0}
                 onKeyDown={(e) => {
@@ -516,117 +651,156 @@ export const FlashCard: React.FC = () => {
                   }
                 }}
               >
-                <div className={clsx(styles.cardInner, isFlipped && styles.flipped)}>
-                  {/* Front Face */}
-                  <div
-                    className={styles.cardFace}
-                    style={{
-                      backgroundColor: token.colorBgContainer,
-                      borderColor: token.colorBorder,
-                    }}
-                  >
-                    <div className={styles.cardFaceHeader}>
-                      <Space size={4}>
+                <div
+                  key={activeCard.id}
+                  className={styles.cardSwipeWrapper}
+                  style={{
+                    transform:
+                      dragX !== 0
+                        ? `translate3d(${dragX}px, ${Math.min(20, Math.abs(dragX) * 0.04)}px, 0) rotate(${Math.max(-14, Math.min(14, dragX * 0.045))}deg)`
+                        : undefined,
+                    opacity: swipeExitDirection ? 0 : 1,
+                    transition: isDragging
+                      ? 'none'
+                      : 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease',
+                  }}
+                >
+                  {swipeRightOpacity > 0 && (
+                    <div
+                      className={clsx(styles.swipeBadge, styles.swipeBadgeRight)}
+                      style={{
+                        opacity: swipeRightOpacity,
+                        color: token.colorSuccess,
+                        backgroundColor: token.colorBgElevated,
+                      }}
+                    >
+                      <CheckCircleOutlined /> Got It
+                    </div>
+                  )}
+                  {swipeLeftOpacity > 0 && (
+                    <div
+                      className={clsx(styles.swipeBadge, styles.swipeBadgeLeft)}
+                      style={{
+                        opacity: swipeLeftOpacity,
+                        color: token.colorWarning,
+                        backgroundColor: token.colorBgElevated,
+                      }}
+                    >
+                      <ReloadOutlined /> Still Learning
+                    </div>
+                  )}
+                  <div className={clsx(styles.cardInner, isFlipped && styles.flipped)}>
+                    {/* Front Face */}
+                    <div
+                      className={styles.cardFace}
+                      style={{
+                        backgroundColor: token.colorBgContainer,
+                        borderColor: token.colorBorder,
+                      }}
+                    >
+                      <div className={styles.cardFaceHeader}>
+                        <Space size={4}>
+                          {activeCard.catId !== undefined && getCategory(activeCard.catId) && (
+                            <Tag style={{ margin: 0 }}>{getCategory(activeCard.catId)}</Tag>
+                          )}
+                          {activeCard.isMastered && (
+                            <Tag color='green' style={{ margin: 0 }}>
+                              Mastered
+                            </Tag>
+                          )}
+                        </Space>
+                        <Space size={2} onClick={(e) => e.stopPropagation()}>
+                          <Tooltip title='View'>
+                            <Button
+                              type='text'
+                              size='small'
+                              icon={<EyeOutlined />}
+                              onClick={() => handleViewCard(activeCard)}
+                            />
+                          </Tooltip>
+                          <Tooltip title='Listen'>
+                            <Button
+                              type='text'
+                              size='small'
+                              icon={<SoundOutlined />}
+                              onClick={() => speakLocalText(activeCard.front)}
+                            />
+                          </Tooltip>
+                        </Space>
+                      </div>
+
+                      <div className={styles.cardFaceBody}>
+                        <div className={styles.cardMainText} style={{ color: token.colorText }}>
+                          {activeCard.front}
+                        </div>
+                      </div>
+
+                      <div
+                        className={styles.cardFaceFooter}
+                        style={{ color: token.colorTextTertiary }}
+                      >
+                        <span>Click to flip • Swipe left / right</span>
+                        <span>
+                          {safeStudyIndex + 1} / {studyDeck.length}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Back Face */}
+                    <div
+                      className={clsx(styles.cardFace, styles.cardBack)}
+                      style={{
+                        backgroundColor: token.colorFillAlter,
+                        borderColor: token.colorPrimaryBorder,
+                      }}
+                    >
+                      <div className={styles.cardFaceHeader}>
                         {activeCard.catId !== undefined && getCategory(activeCard.catId) && (
                           <Tag style={{ margin: 0 }}>{getCategory(activeCard.catId)}</Tag>
                         )}
-                        {activeCard.isMastered && (
-                          <Tag color='green' style={{ margin: 0 }}>
-                            Mastered
-                          </Tag>
-                        )}
-                      </Space>
-                      <Space size={2} onClick={(e) => e.stopPropagation()}>
-                        <Tooltip title='View'>
-                          <Button
-                            type='text'
-                            size='small'
-                            icon={<EyeOutlined />}
-                            onClick={() => handleViewCard(activeCard)}
-                          />
-                        </Tooltip>
-                        <Tooltip title='Listen'>
-                          <Button
-                            type='text'
-                            size='small'
-                            icon={<SoundOutlined />}
-                            onClick={() => speakLocalText(activeCard.front)}
-                          />
-                        </Tooltip>
-                      </Space>
-                    </div>
-
-                    <div className={styles.cardFaceBody}>
-                      <div className={styles.cardMainText} style={{ color: token.colorText }}>
-                        {activeCard.front}
+                        <Space size={2} onClick={(e) => e.stopPropagation()}>
+                          <Tooltip title='View'>
+                            <Button
+                              type='text'
+                              size='small'
+                              icon={<EyeOutlined />}
+                              onClick={() => handleViewCard(activeCard)}
+                            />
+                          </Tooltip>
+                          <Tooltip title='Listen'>
+                            <Button
+                              type='text'
+                              size='small'
+                              icon={<SoundOutlined />}
+                              onClick={() => speakLocalText(activeCard.back)}
+                            />
+                          </Tooltip>
+                        </Space>
                       </div>
-                    </div>
 
-                    <div
-                      className={styles.cardFaceFooter}
-                      style={{ color: token.colorTextTertiary }}
-                    >
-                      <span>Click card to flip</span>
-                      <span>
-                        {safeStudyIndex + 1} / {studyDeck.length}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Back Face */}
-                  <div
-                    className={clsx(styles.cardFace, styles.cardBack)}
-                    style={{
-                      backgroundColor: token.colorFillAlter,
-                      borderColor: token.colorPrimaryBorder,
-                    }}
-                  >
-                    <div className={styles.cardFaceHeader}>
-                      {activeCard.catId !== undefined && getCategory(activeCard.catId) && (
-                        <Tag style={{ margin: 0 }}>{getCategory(activeCard.catId)}</Tag>
-                      )}
-                      <Space size={2} onClick={(e) => e.stopPropagation()}>
-                        <Tooltip title='View'>
-                          <Button
-                            type='text'
-                            size='small'
-                            icon={<EyeOutlined />}
-                            onClick={() => handleViewCard(activeCard)}
-                          />
-                        </Tooltip>
-                        <Tooltip title='Listen'>
-                          <Button
-                            type='text'
-                            size='small'
-                            icon={<SoundOutlined />}
-                            onClick={() => speakLocalText(activeCard.back)}
-                          />
-                        </Tooltip>
-                      </Space>
-                    </div>
-
-                    <div className={styles.cardFaceBody}>
-                      <div className={styles.cardMainText} style={{ color: token.colorText }}>
-                        {activeCard.back}
-                      </div>
-                      {activeCard.note && (
-                        <div
-                          className={styles.cardNoteText}
-                          style={{ color: token.colorTextSecondary }}
-                        >
-                          {activeCard.note}
+                      <div className={styles.cardFaceBody}>
+                        <div className={styles.cardMainText} style={{ color: token.colorText }}>
+                          {activeCard.back}
                         </div>
-                      )}
-                    </div>
+                        {activeCard.note && (
+                          <div
+                            className={styles.cardNoteText}
+                            style={{ color: token.colorTextSecondary }}
+                          >
+                            {activeCard.note}
+                          </div>
+                        )}
+                      </div>
 
-                    <div
-                      className={styles.cardFaceFooter}
-                      style={{ color: token.colorTextTertiary }}
-                    >
-                      <span>Click card to flip back</span>
-                      <span>
-                        {safeStudyIndex + 1} / {studyDeck.length}
-                      </span>
+                      <div
+                        className={styles.cardFaceFooter}
+                        style={{ color: token.colorTextTertiary }}
+                      >
+                        <span>Click to flip back • Swipe left / right</span>
+                        <span>
+                          {safeStudyIndex + 1} / {studyDeck.length}
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </div>

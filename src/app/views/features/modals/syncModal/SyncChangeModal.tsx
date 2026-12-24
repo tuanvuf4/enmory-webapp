@@ -266,6 +266,7 @@ export const SyncChangeModal: React.FC<SyncChangeModalProps> = ({
   const handleSync = async (mode: SyncMode = 'sync', type: SyncType = 'all') => {
     if (isSyncing) return
 
+    applyMutePreference()
     // Đóng modal ngay lập tức; nút Sync trên Header sẽ tự xoay qua useManualSync
     closeModalOnly()
 

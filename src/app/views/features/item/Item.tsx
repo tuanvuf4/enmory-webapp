@@ -15,7 +15,7 @@ import { IHttpResponse } from '@/models/http.model'
 import { ECategory, IItem } from '@/models/item.model'
 import { itemApi } from '@/services/firebase/api/item.api'
 import { invalidateSearchIndex, localDb } from '@/services/localDb'
-import { getDueDurationText, isItemDue } from '@/services/srs/srs.service'
+// import { getDueDurationText, isItemDue } from '@/services/srs/srs.service'
 import { actionAsyncApp } from '@/store/asyncActions'
 import { iotdAction } from '@/store/reducers/iotd.reducer'
 import { studySetAction } from '@/store/reducers/studySet.reducer'
@@ -43,7 +43,7 @@ import { Reference } from '../references/References'
 import { getActionMenuItem } from './ActionMenuItem'
 import { ItemMeaning } from './ItemMeaning'
 import styles from './item.module.scss'
-import { Clock, Heart, PlayingCardsFan, SquareBookmark, SquareCheck, Volume1 } from 'lucide-react'
+import { Heart, PlayingCardsFan, SquareBookmark, SquareCheck, Volume1 } from 'lucide-react'
 
 interface IProps {
   action?: boolean
@@ -747,7 +747,7 @@ export const Item: React.FC<IProps> = ({
                   }}
                 />
 
-                {isItemDue(data) && (
+                {/* {isItemDue(data) && (
                   <Tooltip title={`${getDueDurationText(data)}`}>
                     <Button
                       type='text'
@@ -755,7 +755,7 @@ export const Item: React.FC<IProps> = ({
                       icon={<Clock size={16} style={{ color: token?.palette?.yellow?.[0] }} />}
                     />
                   </Tooltip>
-                )}
+                )} */}
 
                 {/* {data.uid && (
                   <div className={styles.authorBadge} title={data.uid.email}>

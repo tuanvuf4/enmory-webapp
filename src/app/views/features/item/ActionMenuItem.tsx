@@ -13,6 +13,7 @@ import {
 } from '@ant-design/icons'
 import { ItemType } from 'antd/es/menu/interface'
 import { IItem } from '@/models/item.model'
+import { PlayingCardsFan } from 'lucide-react'
 
 interface IActionItem {
   label: string
@@ -42,6 +43,7 @@ export const getActionMenuItem = (
   data: IItem | undefined,
   isInChecklist = false,
   isInSpeakingSet = false,
+  isInFlashCard = false,
 ): ItemType[] => {
   return [
     {
@@ -51,10 +53,6 @@ export const getActionMenuItem = (
     {
       key: '1',
       label: <ActionItem label='Edit' icon={<EditOutlined />} />,
-    },
-    {
-      key: 'speak',
-      label: <ActionItem label='Practice' icon={<AudioOutlined />} />,
     },
     {
       key: '7',
@@ -75,6 +73,10 @@ export const getActionMenuItem = (
       ),
     },
     {
+      key: 'speak',
+      label: <ActionItem label='Practice' icon={<AudioOutlined />} />,
+    },
+    {
       key: '8',
       label: (
         <ActionItem
@@ -87,8 +89,19 @@ export const getActionMenuItem = (
       key: 'speaking-set',
       label: (
         <ActionItem
-          label={'Speaking'}
+          label={'Speaking Set'}
           icon={<CommentOutlined style={{ color: isInSpeakingSet ? '#52c41a' : undefined }} />}
+        />
+      ),
+    },
+    {
+      key: 'flash-card',
+      label: (
+        <ActionItem
+          label={'Flash Card'}
+          icon={
+            <PlayingCardsFan size={16} style={{ color: isInFlashCard ? '#52c41a' : undefined }} />
+          }
         />
       ),
     },

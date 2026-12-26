@@ -63,7 +63,7 @@ import { useBlogModal } from '@/helpers/hooks/useBlogModal'
 import { IItem, IMeaning, ECategory } from '@/models/item.model'
 import { IBlogItem } from '@/models/blog.model'
 import { ISyncMeta, IListeningHistoryItem } from '@/services/localDb/db'
-import { getCategory, getType } from '@/helpers/item'
+import { getCategory, getType, hasValidMeaning } from '@/helpers/item'
 import { GeminiUsageTab } from './GeminiUsageTab'
 import { ApiErrorRequestsTab } from './ApiErrorRequestsTab'
 import { UnsyncableServerItemsCard } from './UnsyncableServerItemsCard'
@@ -150,6 +150,7 @@ export const Developer: React.FC = () => {
   const [isEditingJson, setIsEditingJson] = useState<boolean>(false)
   const [editingJsonText, setEditingJsonText] = useState<string>('')
   const [onlyDuplicateOrigin, setOnlyDuplicateOrigin] = useState<boolean>(false)
+  const [onlyEmptyMeaning, setOnlyEmptyMeaning] = useState<boolean>(false)
   const [itemPagination, setItemPagination] = useState<{ current: number; pageSize: number }>({
     current: 1,
     pageSize: 15,
@@ -1075,11 +1076,16 @@ export const Developer: React.FC = () => {
     return count
   }, [duplicateOriginMap])
 
-  // Filter items by search keyword & duplicate origin
+  const emptyMeaningItemsCount = useMemo(
+    () => scopedItems.filter((item) => !hasValidMeaning(item)).length,
+    [scopedItems],
+  )
+
+  // Filter items by search keyword, duplicate origin & empty meaning
   const filteredItems = useMemo(() => {
     let baseList = scopedItems
     if (onlyDuplicateOrigin) {
-      baseList = scopedItems.filter((item) => {
+      baseList = baseList.filter((item) => {
         const key = (item.origin || '').trim().toLowerCase()
         return key ? duplicateOriginMap.has(key) : false
       })
@@ -1090,6 +1096,10 @@ export const Developer: React.FC = () => {
         if (comp !== 0) return comp
         return (b.created_date || 0) - (a.created_date || 0)
       })
+    }
+
+    if (onlyEmptyMeaning) {
+      baseList = baseList.filter((item) => !hasValidMeaning(item))
     }
 
     if (!searchKeyword.trim()) return baseList
@@ -1104,7 +1114,7 @@ export const Developer: React.FC = () => {
       )
       return originMatch || tagsMatch || meaningMatch
     })
-  }, [scopedItems, onlyDuplicateOrigin, duplicateOriginMap, searchKeyword])
+  }, [scopedItems, onlyDuplicateOrigin, onlyEmptyMeaning, duplicateOriginMap, searchKeyword])
 
   // Filter blogs by search keyword
   const filteredBlogs = useMemo(() => {
@@ -2054,30 +2064,56 @@ export const Developer: React.FC = () => {
                           </Checkbox>
                         )}
                         {activeTab === 'items' && (
-                          <Checkbox
-                            checked={onlyDuplicateOrigin}
-                            onChange={(e) => setOnlyDuplicateOrigin(e.target.checked)}
-                            style={{ userSelect: 'none' }}
-                          >
-                            <Tooltip title='Lọc và hiển thị các item có cùng origin (trùng lặp) trong Local Database'>
-                              <Space size={4}>
-                                <span>Cùng origin</span>
-                                {duplicateItemsCount > 0 && (
-                                  <Tag
-                                    color='warning'
-                                    style={{
-                                      margin: 0,
-                                      fontSize: 11,
-                                      padding: '0 6px',
-                                      borderRadius: 10,
-                                    }}
-                                  >
-                                    {duplicateItemsCount}
-                                  </Tag>
-                                )}
-                              </Space>
-                            </Tooltip>
-                          </Checkbox>
+                          <>
+                            <Checkbox
+                              checked={onlyDuplicateOrigin}
+                              onChange={(e) => setOnlyDuplicateOrigin(e.target.checked)}
+                              style={{ userSelect: 'none' }}
+                            >
+                              <Tooltip title='Lọc và hiển thị các item có cùng origin (trùng lặp) trong Local Database'>
+                                <Space size={4}>
+                                  <span>Cùng origin</span>
+                                  {duplicateItemsCount > 0 && (
+                                    <Tag
+                                      color='warning'
+                                      style={{
+                                        margin: 0,
+                                        fontSize: 11,
+                                        padding: '0 6px',
+                                        borderRadius: 10,
+                                      }}
+                                    >
+                                      {duplicateItemsCount}
+                                    </Tag>
+                                  )}
+                                </Space>
+                              </Tooltip>
+                            </Checkbox>
+                            <Checkbox
+                              checked={onlyEmptyMeaning}
+                              onChange={(e) => setOnlyEmptyMeaning(e.target.checked)}
+                              style={{ userSelect: 'none' }}
+                            >
+                              <Tooltip title='Lọc và hiển thị các item chưa có meaning (definition & translation trống) trong Local Database'>
+                                <Space size={4}>
+                                  <span>Empty Meaning</span>
+                                  {emptyMeaningItemsCount > 0 && (
+                                    <Tag
+                                      color='error'
+                                      style={{
+                                        margin: 0,
+                                        fontSize: 11,
+                                        padding: '0 6px',
+                                        borderRadius: 10,
+                                      }}
+                                    >
+                                      {emptyMeaningItemsCount}
+                                    </Tag>
+                                  )}
+                                </Space>
+                              </Tooltip>
+                            </Checkbox>
+                          </>
                         )}
                         <Input
                           placeholder='Tìm kiếm trong Local DB...'
@@ -2131,15 +2167,21 @@ export const Developer: React.FC = () => {
                                 cùng origin)
                               </Tag>
                             )}
+                            {onlyEmptyMeaning && (
+                              <Tag color='error'>
+                                Đang lọc {filteredItems.length} item trống meaning
+                              </Tag>
+                            )}
                           </Space>
                         }
                         size='small'
                         extra={
-                          onlyDuplicateOrigin && (
+                          (onlyDuplicateOrigin || onlyEmptyMeaning) && (
                             <Button
                               size='small'
                               onClick={() => {
                                 setOnlyDuplicateOrigin(false)
+                                setOnlyEmptyMeaning(false)
                                 setSearchKeyword('')
                               }}
                             >

@@ -5,6 +5,11 @@ import {
   SearchOutlined,
   Loading3QuartersOutlined,
   CloseCircleOutlined,
+  CloseOutlined,
+  InboxOutlined,
+  StarOutlined,
+  ArrowDownOutlined,
+  ArrowUpOutlined,
   PlusOutlined,
 } from '@ant-design/icons'
 import { useItemSearchParams, useSelector } from '@/core/hooks'
@@ -15,21 +20,11 @@ import {
   useLoading,
   useMediaUploadModal,
 } from '@/helpers/hooks'
-import { orderByOptions, orderOptions } from '@/models/app.model'
+import { orderByOptions } from '@/models/app.model'
 import { IFormSearchItem } from '@/models/formSearch.model'
 import { ECategory } from '@/models/item.model'
-import {
-  theme,
-  Button,
-  AutoComplete,
-  Input,
-  Dropdown,
-  Checkbox,
-  Select,
-  Flex,
-  MenuProps,
-} from 'antd'
-import { useEffect, useMemo, useRef } from 'react'
+import { theme, Button, AutoComplete, Input, Dropdown, Select, Switch, MenuProps } from 'antd'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useForm, Controller } from 'react-hook-form'
 import { useLocation } from 'react-router-dom'
 import { NotFound, TagSelect } from '@/views/components'
@@ -41,11 +36,10 @@ import { addNewType } from '../header'
 
 interface ISearchFormComp {
   filter?: boolean
-  resetForm?: boolean
   submit?: boolean
 }
 
-export const SearchItemForm: React.FC<ISearchFormComp> = ({ filter = true, resetForm = true }) => {
+export const SearchItemForm: React.FC<ISearchFormComp> = ({ filter = true }) => {
   const { token } = theme.useToken()
 
   const themeMode = useSelector((state) => state.setting.themeMode)
@@ -71,6 +65,16 @@ export const SearchItemForm: React.FC<ISearchFormComp> = ({ filter = true, reset
 
   const keyword = watch('keyword')
   const cat = watch('cat')
+  const archive = watch('archive')
+  const favorite = watch('favorite')
+  const tags = watch('tags')
+  const [filterOpen, setFilterOpen] = useState(false)
+
+  const activeFilterCount =
+    (archive ? 1 : 0) +
+    (favorite ? 1 : 0) +
+    (tags && tags.length > 0 ? 1 : 0) +
+    (cat !== undefined && cat !== ECategory.ALL ? 1 : 0)
 
   const handleTagUpdated = (previousValue: string, nextValue: string) => {
     const currentTags = getValues('tags') || []
@@ -284,167 +288,389 @@ export const SearchItemForm: React.FC<ISearchFormComp> = ({ filter = true, reset
         {filter && (
           <Dropdown
             trigger={['click']}
-            arrow
-            popupRender={() => (
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'center',
-                  gap: token.size / 2,
-                  width: 280,
-                  background: isLight
-                    ? 'color-mix(in srgb, #ffffff 94%, #edebff 6%)'
-                    : 'rgba(10, 12, 44, 0.92)',
-                  border: `1px solid ${
-                    isLight
-                      ? 'color-mix(in srgb, #d7d9ef 80%, transparent)'
-                      : 'rgba(120, 100, 255, 0.18)'
-                  }`,
-                  borderRadius: token.size * 0.75,
-                  padding: token.size / 2,
-                  boxShadow: '0 20px 50px rgba(0, 0, 0, 0.5)',
-                  backdropFilter: token.colorBgBase === '#ffffff' ? 'none' : 'blur(20px)',
-                  WebkitBackdropFilter: token.colorBgBase === '#ffffff' ? 'none' : 'blur(20px)',
-                }}
-              >
-                <Controller
-                  control={control}
-                  name={`archive`}
-                  render={({ field: { onChange, value } }) => (
-                    <Checkbox
-                      className={appStyle.full}
-                      checked={value}
-                      onChange={(e) => onChange(e.target.checked)}
-                    >
-                      Archive
-                    </Checkbox>
-                  )}
-                />
+            open={filterOpen}
+            onOpenChange={setFilterOpen}
+            popupRender={() => {
+              const borderCol = isLight ? 'rgba(15, 23, 42, 0.1)' : 'rgba(255, 255, 255, 0.12)'
+              const panelBg = isLight ? 'rgba(255, 255, 255, 0.96)' : 'rgba(18, 21, 48, 0.95)'
+              const sectionDivider = `1px solid ${borderCol}`
 
-                <Controller
-                  control={control}
-                  name={`favorite`}
-                  render={({ field: { onChange, value } }) => (
-                    <Checkbox
-                      className={appStyle.full}
-                      checked={value}
-                      onChange={(e) => onChange(e.target.checked)}
-                    >
-                      Favorite
-                    </Checkbox>
-                  )}
-                />
-
-                <Flex align={'center'} gap={token.size / 2}>
-                  <p style={{ margin: 0 }}>Tags:</p>
-                </Flex>
-
-                <Controller
-                  control={control}
-                  name={`tags`}
-                  render={({ field: { onChange, value } }) => (
-                    <TagSelect
-                      className={appStyle.full}
-                      value={value || []}
-                      onChange={onChange}
-                      onTagUpdated={handleTagUpdated}
-                      onTagDeleted={handleTagDeleted}
-                    />
-                  )}
-                />
-
-                <p style={{ margin: 0 }}>Category:</p>
-
-                <Controller
-                  control={control}
-                  name={`cat`}
-                  render={({ field: { onChange, value } }) => (
-                    <Select
-                      className={appStyle.full}
-                      value={value}
-                      onChange={(e) => onChange(e)}
-                      options={categories}
-                      defaultValue={ECategory.ALL}
-                      placeholder={'Category'}
-                    />
-                  )}
-                />
-
-                <p style={{ margin: 0 }}>Order By:</p>
-
-                <Controller
-                  control={control}
-                  name={`orderBy`}
-                  render={({ field: { onChange, value } }) => (
-                    <Select
-                      className={appStyle.full}
-                      value={value}
-                      onChange={(e) => onChange(e)}
-                      options={orderByOptions}
-                      defaultValue={'created_date'}
-                    />
-                  )}
-                />
-
-                <p style={{ margin: 0 }}>Order:</p>
-
-                <Controller
-                  control={control}
-                  name={`order`}
-                  render={({ field: { onChange, value } }) => (
-                    <Select
-                      className={appStyle.full}
-                      value={value}
-                      onChange={(e) => onChange(e)}
-                      options={orderOptions}
-                      defaultValue={'DESC'}
-                    />
-                  )}
-                />
-
-                <Flex gap={token.size / 2}>
-                  <Button className={appStyle.full} onClick={() => onReset()}>
-                    Reset
-                  </Button>
-                  <Button
-                    type={'primary'}
-                    htmlType='submit'
-                    className={appStyle.full}
-                    onClick={() => handleSubmit(onSubmit)()}
+              return (
+                <div
+                  style={{
+                    width: 340,
+                    maxWidth: 'calc(100vw - 24px)',
+                    background: panelBg,
+                    border: `1px solid ${borderCol}`,
+                    borderRadius: 18,
+                    boxShadow: isLight
+                      ? '0 20px 50px rgba(15, 23, 42, 0.14)'
+                      : '0 20px 50px rgba(0, 0, 0, 0.55)',
+                    backdropFilter: 'blur(20px)',
+                    WebkitBackdropFilter: 'blur(20px)',
+                    overflow: 'hidden',
+                  }}
+                >
+                  {/* Header */}
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '14px 16px',
+                      borderBottom: sectionDivider,
+                    }}
                   >
-                    Apply
-                  </Button>
-                </Flex>
-              </div>
-            )}
+                    <span
+                      style={{
+                        fontSize: 15,
+                        fontWeight: 700,
+                        color: token.colorTextHeading,
+                      }}
+                    >
+                      Filters
+                    </span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <span style={{ fontSize: 12.5, color: token.colorTextSecondary }}>
+                        {activeFilterCount} active
+                      </span>
+                      <button
+                        type='button'
+                        aria-label='Close filters'
+                        onClick={() => setFilterOpen(false)}
+                        style={{
+                          background: 'transparent',
+                          border: 'none',
+                          color: token.colorTextSecondary,
+                          cursor: 'pointer',
+                          padding: 2,
+                          display: 'flex',
+                          alignItems: 'center',
+                        }}
+                      >
+                        <CloseOutlined style={{ fontSize: 13 }} />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Toggles: Archive & Favorite */}
+                  <div
+                    style={{
+                      padding: '12px 16px',
+                      borderBottom: sectionDivider,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 12,
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                      }}
+                    >
+                      <span
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 10,
+                          fontSize: 13.5,
+                          fontWeight: 500,
+                          color: token.colorText,
+                        }}
+                      >
+                        <InboxOutlined style={{ color: token.colorTextSecondary, fontSize: 15 }} />
+                        Archive
+                      </span>
+                      <Controller
+                        control={control}
+                        name='archive'
+                        render={({ field: { onChange, value } }) => (
+                          <Switch size='small' checked={Boolean(value)} onChange={onChange} />
+                        )}
+                      />
+                    </div>
+
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                      }}
+                    >
+                      <span
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 10,
+                          fontSize: 13.5,
+                          fontWeight: 500,
+                          color: token.colorText,
+                        }}
+                      >
+                        <StarOutlined style={{ color: token.colorTextSecondary, fontSize: 15 }} />
+                        Favorite
+                      </span>
+                      <Controller
+                        control={control}
+                        name='favorite'
+                        render={({ field: { onChange, value } }) => (
+                          <Switch size='small' checked={Boolean(value)} onChange={onChange} />
+                        )}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Body: Tags, Category, Sort by */}
+                  <div
+                    style={{
+                      padding: '14px 16px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 14,
+                    }}
+                  >
+                    <div>
+                      <div
+                        style={{
+                          fontSize: 13,
+                          fontWeight: 600,
+                          color: token.colorTextHeading,
+                          marginBottom: 6,
+                        }}
+                      >
+                        Tags
+                      </div>
+                      <Controller
+                        control={control}
+                        name='tags'
+                        render={({ field: { onChange, value } }) => (
+                          <TagSelect
+                            className={appStyle.full}
+                            value={value || []}
+                            onChange={onChange}
+                            onTagUpdated={handleTagUpdated}
+                            onTagDeleted={handleTagDeleted}
+                          />
+                        )}
+                      />
+                    </div>
+
+                    <div>
+                      <div
+                        style={{
+                          fontSize: 13,
+                          fontWeight: 600,
+                          color: token.colorTextHeading,
+                          marginBottom: 6,
+                        }}
+                      >
+                        Category
+                      </div>
+                      <Controller
+                        control={control}
+                        name='cat'
+                        render={({ field: { onChange, value } }) => (
+                          <Select
+                            className={appStyle.full}
+                            value={value}
+                            onChange={onChange}
+                            options={categories}
+                            defaultValue={ECategory.ALL}
+                            placeholder='Category'
+                          />
+                        )}
+                      />
+                    </div>
+
+                    <div>
+                      <div
+                        style={{
+                          fontSize: 13,
+                          fontWeight: 600,
+                          color: token.colorTextHeading,
+                          marginBottom: 6,
+                        }}
+                      >
+                        Sort by
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <Controller
+                          control={control}
+                          name='orderBy'
+                          render={({ field: { onChange, value } }) => (
+                            <Select
+                              style={{ flex: 1, minWidth: 0 }}
+                              value={value}
+                              onChange={onChange}
+                              options={orderByOptions}
+                              defaultValue='created_date'
+                            />
+                          )}
+                        />
+
+                        <Controller
+                          control={control}
+                          name='order'
+                          render={({ field: { onChange, value } }) => {
+                            const currentOrder = (value || 'DESC').toUpperCase()
+                            return (
+                              <div
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  padding: 3,
+                                  borderRadius: 10,
+                                  border: `1px solid ${borderCol}`,
+                                  background: isLight
+                                    ? 'rgba(15, 23, 42, 0.03)'
+                                    : 'rgba(255, 255, 255, 0.04)',
+                                  flexShrink: 0,
+                                }}
+                              >
+                                <button
+                                  type='button'
+                                  onClick={() => onChange('DESC')}
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: 4,
+                                    padding: '5px 9px',
+                                    borderRadius: 8,
+                                    border: 'none',
+                                    fontSize: 12.5,
+                                    fontWeight: currentOrder === 'DESC' ? 600 : 500,
+                                    cursor: 'pointer',
+                                    background:
+                                      currentOrder === 'DESC'
+                                        ? 'rgba(99, 102, 241, 0.16)'
+                                        : 'transparent',
+                                    color:
+                                      currentOrder === 'DESC'
+                                        ? token.colorPrimary
+                                        : token.colorTextSecondary,
+                                  }}
+                                >
+                                  <ArrowDownOutlined style={{ fontSize: 11 }} />
+                                  Desc
+                                </button>
+                                <button
+                                  type='button'
+                                  onClick={() => onChange('ASC')}
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: 4,
+                                    padding: '5px 9px',
+                                    borderRadius: 8,
+                                    border: 'none',
+                                    fontSize: 12.5,
+                                    fontWeight: currentOrder === 'ASC' ? 600 : 500,
+                                    cursor: 'pointer',
+                                    background:
+                                      currentOrder === 'ASC'
+                                        ? 'rgba(99, 102, 241, 0.16)'
+                                        : 'transparent',
+                                    color:
+                                      currentOrder === 'ASC'
+                                        ? token.colorPrimary
+                                        : token.colorTextSecondary,
+                                  }}
+                                >
+                                  <ArrowUpOutlined style={{ fontSize: 11 }} />
+                                  Asc
+                                </button>
+                              </div>
+                            )
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Footer actions */}
+                    <div style={{ display: 'flex', gap: 8, paddingTop: 4 }}>
+                      <Button
+                        style={{ flex: 1, borderRadius: 12, height: 38, fontWeight: 600 }}
+                        onClick={() => onResetForm()}
+                      >
+                        Reset
+                      </Button>
+                      <Button
+                        type='primary'
+                        htmlType='submit'
+                        style={{
+                          flex: 1.4,
+                          borderRadius: 12,
+                          height: 38,
+                          fontWeight: 600,
+                          background: '#4f46e5',
+                          borderColor: '#4f46e5',
+                        }}
+                        onClick={() => {
+                          handleSubmit(onSubmit)()
+                          setFilterOpen(false)
+                        }}
+                      >
+                        Apply filters
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )
+            }}
           >
             <Button
-              type='text'
               style={{
-                display: 'flex',
+                display: 'inline-flex',
                 alignItems: 'center',
-                justifyContent: 'center',
+                gap: 6,
+                borderRadius: 12,
+                paddingInline: 12,
+                height: 38,
+                fontWeight: 600,
+                borderColor:
+                  activeFilterCount > 0 || filterOpen ? token.colorPrimary : token.colorBorder,
+                color: activeFilterCount > 0 || filterOpen ? token.colorPrimary : token.colorText,
               }}
             >
               <FilterOutlined />
+              <span className={appStyle.fromTablet}>Filters</span>
+              {activeFilterCount > 0 && (
+                <span
+                  className={appStyle.fromTablet}
+                  style={{
+                    minWidth: 18,
+                    height: 18,
+                    padding: '0 5px',
+                    borderRadius: 9999,
+                    background: '#4f46e5',
+                    color: '#ffffff',
+                    fontSize: 11,
+                    fontWeight: 700,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  {activeFilterCount}
+                </span>
+              )}
             </Button>
           </Dropdown>
         )}
 
-        {resetForm && (
-          <Button
-            type='text'
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-            onClick={() => onResetForm()}
-          >
-            <SyncOutlined />
-          </Button>
-        )}
+        <Button
+          className={appStyle.fromTablet}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+          onClick={() => onResetForm()}
+        >
+          <SyncOutlined />
+        </Button>
 
         <Dropdown
           trigger={['click']}

@@ -24,18 +24,13 @@ import { Level, Tags } from '@/views/components'
 import {
   // BookOutlined,
   CheckOutlined,
-  // CheckSquareFilled,
-  // CheckSquareOutlined,
-  ClockCircleOutlined,
   CopyOutlined,
   DownOutlined,
   // HeartFilled,
   // HeartOutlined,
   MoreOutlined,
   ReloadOutlined,
-  SoundOutlined,
   UpOutlined,
-  UserOutlined,
 } from '@ant-design/icons'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button, Dropdown, Flex, MenuProps, Skeleton, Tag, theme, Tooltip } from 'antd'
@@ -43,10 +38,12 @@ import { ItemType } from 'antd/es/menu/interface'
 import clsx from 'clsx'
 import React, { useEffect, useMemo, useState } from 'react'
 import { initItem } from '../modals'
+import { useFlashCards } from '../flashCard/useFlashCards'
 import { Reference } from '../references/References'
 import { getActionMenuItem } from './ActionMenuItem'
 import { ItemMeaning } from './ItemMeaning'
 import styles from './item.module.scss'
+import { Clock, Heart, PlayingCardsFan, SquareBookmark, SquareCheck, Volume1 } from 'lucide-react'
 
 interface IProps {
   action?: boolean
@@ -111,6 +108,8 @@ export const Item: React.FC<IProps> = ({
   const isInChecklist = isItemInChecklist(data?.id)
   const { isItemInSpeakingSet, toggleItemInSpeakingSet } = useSpeakingSet()
   const isInSpeakingSet = isItemInSpeakingSet(data?.id)
+  const { isItemInFlashCard, toggleItemInFlashCard } = useFlashCards()
+  const isInFlashCard = isItemInFlashCard(data?.id)
 
   const { viewMode } = useSelector((state) => state.setting)
 
@@ -217,13 +216,31 @@ export const Item: React.FC<IProps> = ({
         break
       }
 
+      case 'flash-card': {
+        try {
+          const res = await toggleItemInFlashCard(data)
+          notification({
+            type: res.isSuccess ? 'success' : 'info',
+            message: res.message,
+          })
+        } catch (error: any) {
+          notification({
+            type: 'error',
+            message: error?.message || 'Failed to update Flash Card',
+          })
+        }
+        break
+      }
+
       default:
         if (onViewSuccess) onViewSuccess()
         break
     }
   }
 
-  const getActionMenus = (menus = getActionMenuItem(data, isInChecklist, isInSpeakingSet)) => {
+  const getActionMenus = (
+    menus = getActionMenuItem(data, isInChecklist, isInSpeakingSet, isInFlashCard),
+  ) => {
     return menus
       .map((menu) => {
         if (!menu) return false
@@ -348,21 +365,37 @@ export const Item: React.FC<IProps> = ({
     })
   }
 
-  // const handleToggleChecklist = async (e: React.MouseEvent) => {
-  //   e.stopPropagation()
-  //   try {
-  //     const res = await toggleChecklist(data)
-  //     message({
-  //       type: res.isSuccess ? 'success' : 'info',
-  //       content: res.message,
-  //     })
-  //   } catch (error: any) {
-  //     message({
-  //       type: 'error',
-  //       content: error?.message || 'Failed to update checklist',
-  //     })
-  //   }
-  // }
+  const handleToggleChecklist = async (e: React.MouseEvent) => {
+    e.stopPropagation()
+    try {
+      const res = await toggleChecklist(data)
+      message({
+        type: res.isSuccess ? 'success' : 'info',
+        content: res.message,
+      })
+    } catch (error: any) {
+      message({
+        type: 'error',
+        content: error?.message || 'Failed to update checklist',
+      })
+    }
+  }
+
+  const handleToggleFlashCard = async (e: React.MouseEvent) => {
+    e.stopPropagation()
+    try {
+      const res = await toggleItemInFlashCard(data)
+      notification({
+        type: res.isSuccess ? 'success' : 'info',
+        message: res.message,
+      })
+    } catch (error: any) {
+      notification({
+        type: 'error',
+        message: error?.message || 'Failed to update Flash Card',
+      })
+    }
+  }
 
   const onRefetchIotd = async (catId: ECategory) => {
     setSpin(true)
@@ -585,21 +618,19 @@ export const Item: React.FC<IProps> = ({
           {/* Header row: Title + Quick Sound + Defect Badge + Action buttons */}
           <div className={styles.header}>
             <div className={styles.titleArea}>
-              {isDefect(data) ? (
-                <Tooltip title='This item does not yet have a complete definition or translation.'>
-                  <h2
-                    className={clsx(styles.originTitle, isDefect(data) && styles.originTitleDefect)}
+              <h2 className={clsx(styles.originTitle, isDefect(data) && styles.originTitleDefect)}>
+                {data.origin}{' '}
+                <Tooltip title={isCopied ? 'Copied' : 'Copy'}>
+                  <Button
+                    type={'text'}
+                    size='small'
+                    className={styles.headerActionDim}
+                    onClick={handleCopyOrigin}
                   >
-                    {data.origin}
-                  </h2>
+                    {isCopied ? <CheckOutlined /> : <CopyOutlined />}
+                  </Button>
                 </Tooltip>
-              ) : (
-                <h2
-                  className={clsx(styles.originTitle, isDefect(data) && styles.originTitleDefect)}
-                >
-                  {data.origin}
-                </h2>
-              )}
+              </h2>
             </div>
 
             <div className={styles.headerActions}>
@@ -641,32 +672,55 @@ export const Item: React.FC<IProps> = ({
                 </Tag>
 
                 <div className={styles.levelWrapper}>
-                  <Level level={data.level as number} size={13} />
+                  <Level level={data.level as number} size={14} />
                 </div>
               </Flex>
 
               <Flex align={'center'} justify={'space-between'} gap={token.size / 2}>
-                {/* <Button
+                <Button
+                  type='text'
+                  size='small'
+                  icon={
+                    <PlayingCardsFan
+                      size={18}
+                      style={{ color: isInFlashCard ? '#52c41a' : undefined }}
+                      className={!isInFlashCard ? styles.headerActionDim : undefined}
+                    />
+                  }
+                  onClick={handleToggleFlashCard}
+                />
+
+                <Button
                   type='text'
                   size='small'
                   icon={
                     isInChecklist ? (
-                      <CheckSquareFilled style={{ color: '#52c41a' }} />
+                      <SquareCheck size={18} style={{ color: '#52c41a' }} />
                     ) : (
-                      <CheckSquareOutlined className={styles.headerActionDim} />
+                      <SquareCheck size={18} className={styles.headerActionDim} />
                     )
                   }
                   onClick={handleToggleChecklist}
-                /> */}
+                />
 
-                {/* <Button
+                <Button
                   type='text'
                   size='small'
                   icon={
                     data.favorite ? (
-                      <HeartFilled className={styles.favoriteActive} />
+                      <Heart
+                        size={18}
+                        fill='currentColor'
+                        strokeWidth={0}
+                        className={styles.favoriteActive}
+                      />
                     ) : (
-                      <HeartOutlined className={styles.headerActionDim} />
+                      <Heart
+                        size={18}
+                        fill='currentColor'
+                        strokeWidth={0}
+                        className={styles.headerActionDim}
+                      />
                     )
                   }
                   onClick={(e) => {
@@ -674,16 +728,16 @@ export const Item: React.FC<IProps> = ({
                     favorite(data)
                     onFavorite?.()
                   }}
-                /> */}
+                />
 
-                {/* <Button
+                <Button
                   type='text'
                   size='small'
                   icon={
                     data.archive ? (
-                      <BookOutlined className={styles.archiveActive} />
+                      <SquareBookmark size={16} className={styles.archiveActive} />
                     ) : (
-                      <BookOutlined className={styles.headerActionDim} />
+                      <SquareBookmark size={16} className={styles.headerActionDim} />
                     )
                   }
                   onClick={(e) => {
@@ -691,41 +745,33 @@ export const Item: React.FC<IProps> = ({
                     archive(data)
                     onArchive?.()
                   }}
-                /> */}
+                />
 
                 {isItemDue(data) && (
                   <Tooltip title={`${getDueDurationText(data)}`}>
-                    <Tag color='warning' icon={<ClockCircleOutlined />} className={styles.dueTag} />
+                    <Button
+                      type='text'
+                      size='small'
+                      icon={<Clock size={16} style={{ color: token?.palette?.yellow?.[0] }} />}
+                    />
                   </Tooltip>
                 )}
 
-                {data.user && (
-                  <div className={styles.authorBadge} title={data.user.email}>
+                {/* {data.uid && (
+                  <div className={styles.authorBadge} title={data.uid.email}>
                     <UserOutlined style={{ fontSize: 11 }} />
-                    <span>{data.user.firstName}</span>
+                    <span>{data.uid.firstName}</span>
                   </div>
-                )}
+                )} */}
 
-                <Tooltip title={isCopied ? 'Copied' : 'Copy'}>
-                  <Button
-                    type={'text'}
-                    size='small'
-                    className={styles.headerActionDim}
-                    onClick={handleCopyOrigin}
-                  >
-                    {isCopied ? <CheckOutlined /> : <CopyOutlined />}
-                  </Button>
-                </Tooltip>
-
-                <Button
-                  type={'text'}
-                  className={clsx(
-                    styles.titleAudioBtn,
-                    isSpeakingOrigin && styles.titleAudioBtnPlaying,
-                  )}
-                  onClick={handleQuickSpeak}
-                >
-                  <SoundOutlined className={isSpeakingOrigin ? appStyle.soundPlaying : undefined} />
+                <Button type={'text'} size='small' onClick={handleQuickSpeak}>
+                  <Volume1
+                    size={16}
+                    className={clsx(
+                      styles.headerActionDim,
+                      isSpeakingOrigin ? appStyle.soundPlaying : undefined,
+                    )}
+                  />
                 </Button>
               </Flex>
             </Flex>

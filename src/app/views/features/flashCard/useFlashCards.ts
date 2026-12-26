@@ -423,11 +423,47 @@ export const useFlashCards = () => {
     }
   }, [refreshFromDb])
 
+  const isItemInFlashCard = useCallback(
+    (itemId?: string) => {
+      if (!itemId) return false
+      return cards.some((c) => c.sourceItemId === itemId)
+    },
+    [cards],
+  )
+
+  const toggleItemInFlashCard = useCallback(
+    async (item: IItem): Promise<{ isSuccess: boolean; message: string }> => {
+      if (!item?.id) {
+        return { isSuccess: false, message: 'Invalid item.' }
+      }
+      const existing = cardsRef.current.find((c) => c.sourceItemId === item.id)
+      if (existing) {
+        await removeCard(existing.id)
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('enmory:flashcard-updated'))
+        }
+        return { isSuccess: true, message: `Removed "${stripHtml(item.origin)}" from Flash Card!` }
+      }
+
+      const newCard = mapItemToFlashCard(item, 0, effectiveUid)
+      await localDb.flashCards.put(newCard)
+      await refreshFromDb()
+      uploadCardsInBackground([newCard], effectiveUid)
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('enmory:flashcard-updated'))
+      }
+      return { isSuccess: true, message: `Added "${stripHtml(item.origin)}" to Flash Card!` }
+    },
+    [effectiveUid, refreshFromDb, removeCard],
+  )
+
   return {
     cards,
     isLoading,
     isGenerating,
     isSyncing,
+    isItemInFlashCard,
+    toggleItemInFlashCard,
     generateRandomSet,
     addCard,
     updateCard,

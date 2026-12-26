@@ -55,6 +55,10 @@ export const getActionMenuItem = (
       label: <ActionItem label='Edit' icon={<EditOutlined />} />,
     },
     {
+      key: 'speak',
+      label: <ActionItem label='Practice' icon={<AudioOutlined />} />,
+    },
+    {
       key: '7',
       label: (
         <ActionItem
@@ -72,10 +76,7 @@ export const getActionMenuItem = (
         />
       ),
     },
-    {
-      key: 'speak',
-      label: <ActionItem label='Practice' icon={<AudioOutlined />} />,
-    },
+
     {
       key: '8',
       label: (
@@ -89,8 +90,8 @@ export const getActionMenuItem = (
       key: 'speaking-set',
       label: (
         <ActionItem
-          label={'Speaking Set'}
-          icon={<CommentOutlined style={{ color: isInSpeakingSet ? '#52c41a' : undefined }} />}
+          label={'Speaking'}
+          icon={<CommentOutlined style={{ color: isInSpeakingSet ? '#d5c810' : undefined }} />}
         />
       ),
     },
@@ -100,7 +101,7 @@ export const getActionMenuItem = (
         <ActionItem
           label={'Flash Card'}
           icon={
-            <PlayingCardsFan size={16} style={{ color: isInFlashCard ? '#52c41a' : undefined }} />
+            <PlayingCardsFan size={16} style={{ color: isInFlashCard ? '#0ba270' : undefined }} />
           }
         />
       ),

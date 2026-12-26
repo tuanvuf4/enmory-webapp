@@ -1,4 +1,4 @@
-import { Flex, Rate, theme, Typography } from 'antd'
+import { Flex, Rate } from 'antd'
 import styles from './level.module.scss'
 import { EItemLevel } from '../../features/modals/itemModal/data'
 import clsx from 'clsx'
@@ -19,10 +19,6 @@ export const Level: React.FC<IPros> = ({
   size = 14,
   onChange,
 }) => {
-  const { token } = theme.useToken()
-
-  const { Text } = Typography
-
   return (
     <Flex align='center' justify='center'>
       <Rate
@@ -48,14 +44,9 @@ export const Level: React.FC<IPros> = ({
         }}
         disabled={disabled}
         value={level}
-        count={disabled ? 1 : max}
+        count={max}
         onChange={(rate) => (onChange ? onChange(rate) : '')}
       />
-      {disabled && (
-        <Text type='secondary' style={{ fontSize: token.fontSizeSM }}>
-          ({level})
-        </Text>
-      )}
     </Flex>
   )
 }

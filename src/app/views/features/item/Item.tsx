@@ -43,7 +43,7 @@ import { Reference } from '../references/References'
 import { getActionMenuItem } from './ActionMenuItem'
 import { ItemMeaning } from './ItemMeaning'
 import styles from './item.module.scss'
-import { Heart, PlayingCardsFan, SquareBookmark, SquareCheck, Volume1 } from 'lucide-react'
+import { Heart, PlayingCardsFan, SquareCheck, Volume1 } from 'lucide-react'
 
 interface IProps {
   action?: boolean
@@ -683,7 +683,7 @@ export const Item: React.FC<IProps> = ({
                   icon={
                     <PlayingCardsFan
                       size={18}
-                      style={{ color: isInFlashCard ? '#52c41a' : undefined }}
+                      style={{ color: isInFlashCard ? '#0ba270' : undefined }}
                       className={!isInFlashCard ? styles.headerActionDim : undefined}
                     />
                   }
@@ -730,7 +730,7 @@ export const Item: React.FC<IProps> = ({
                   }}
                 />
 
-                <Button
+                {/* <Button
                   type='text'
                   size='small'
                   icon={
@@ -745,7 +745,7 @@ export const Item: React.FC<IProps> = ({
                     archive(data)
                     onArchive?.()
                   }}
-                />
+                /> */}
 
                 {/* {isItemDue(data) && (
                   <Tooltip title={`${getDueDurationText(data)}`}>

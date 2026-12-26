@@ -1103,7 +1103,7 @@ export const Developer: React.FC = () => {
     }
 
     if (!searchKeyword.trim()) return baseList
-    const kw = searchKeyword.toLowerCase()
+    const kw = searchKeyword.toLowerCase().trim()
     return baseList.filter((item) => {
       const originMatch = (item.origin || '').toLowerCase().includes(kw)
       const tagsMatch = (item.tags || []).some((t) => (t || '').toLowerCase().includes(kw))
@@ -1119,7 +1119,7 @@ export const Developer: React.FC = () => {
   // Filter blogs by search keyword
   const filteredBlogs = useMemo(() => {
     if (!searchKeyword.trim()) return scopedBlogs
-    const kw = searchKeyword.toLowerCase()
+    const kw = searchKeyword.toLowerCase().trim()
     return scopedBlogs.filter(
       (b) =>
         (b.title || '').toLowerCase().includes(kw) ||
@@ -1135,7 +1135,7 @@ export const Developer: React.FC = () => {
   // Filter dictations by search keyword
   const filteredDictations = useMemo(() => {
     if (!searchKeyword.trim()) return scopedDictations
-    const kw = searchKeyword.toLowerCase()
+    const kw = searchKeyword.toLowerCase().trim()
     return scopedDictations.filter(
       (d) =>
         (d.sentenceOrigin || '').toLowerCase().includes(kw) ||
@@ -1151,7 +1151,7 @@ export const Developer: React.FC = () => {
   // Filter syncMeta by search keyword
   const filteredSyncMeta = useMemo(() => {
     if (!searchKeyword.trim()) return syncMeta
-    const kw = searchKeyword.toLowerCase()
+    const kw = searchKeyword.toLowerCase().trim()
     return syncMeta.filter((meta) => (meta.key || '').toLowerCase().includes(kw))
   }, [syncMeta, searchKeyword])
 
@@ -2116,7 +2116,7 @@ export const Developer: React.FC = () => {
                           </>
                         )}
                         <Input
-                          placeholder='Tìm kiếm trong Local DB...'
+                          placeholder='Tìm kiếm...'
                           prefix={<SearchOutlined />}
                           allowClear
                           value={searchKeyword}

@@ -847,7 +847,6 @@ export const FlashCard: React.FC = () => {
 
               <div className={styles.studyNavRow}>
                 <Button
-                  size='small'
                   icon={<LeftOutlined />}
                   disabled={studyDeck.length <= 1}
                   onClick={() => goToCard(safeStudyIndex - 1)}
@@ -858,7 +857,6 @@ export const FlashCard: React.FC = () => {
                 <Space size={6}>
                   <Tooltip title='Shuffle'>
                     <Button
-                      size='small'
                       icon={<SwapOutlined />}
                       disabled={studyDeck.length <= 1}
                       onClick={handleShuffle}
@@ -866,17 +864,12 @@ export const FlashCard: React.FC = () => {
                       Shuffle
                     </Button>
                   </Tooltip>
-                  <Button
-                    size='small'
-                    icon={<RetweetOutlined />}
-                    onClick={() => setIsFlipped((prev) => !prev)}
-                  >
+                  <Button icon={<RetweetOutlined />} onClick={() => setIsFlipped((prev) => !prev)}>
                     Flip
                   </Button>
                 </Space>
 
                 <Button
-                  size='small'
                   disabled={studyDeck.length <= 1}
                   onClick={() => goToCard(safeStudyIndex + 1)}
                 >
@@ -885,15 +878,15 @@ export const FlashCard: React.FC = () => {
               </div>
 
               <div className={styles.studyActionRow}>
-                <Button icon={<ReloadOutlined />} onClick={() => handleReviewDecision(false)}>
-                  Still Learning
-                </Button>
                 <Button
                   type='primary'
                   icon={<CheckCircleOutlined />}
                   onClick={() => handleReviewDecision(true)}
                 >
                   Got It
+                </Button>
+                <Button icon={<ReloadOutlined />} onClick={() => handleReviewDecision(false)}>
+                  Still Learning
                 </Button>
               </div>
             </>

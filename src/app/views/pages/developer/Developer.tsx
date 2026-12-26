@@ -146,8 +146,7 @@ export const Developer: React.FC = () => {
   )
   const [showFullJson, setShowFullJson] = useState<boolean>(false)
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([])
-  const [filterByUser, setFilterByUser] = useState<boolean>(true)
-  const [isBatchDeleting, setIsBatchDeleting] = useState<boolean>(false)
+  const [filterByCurrentUser, setFilterByCurrentUser] = useState<boolean>(true)
   const [isEditingJson, setIsEditingJson] = useState<boolean>(false)
   const [editingJsonText, setEditingJsonText] = useState<string>('')
   const [onlyDuplicateOrigin, setOnlyDuplicateOrigin] = useState<boolean>(false)
@@ -169,7 +168,6 @@ export const Developer: React.FC = () => {
   const [syncMeta, setSyncMeta] = useState<ISyncMeta[]>([])
   const [errorRequests, setErrorRequests] = useState<IErrorApiRequest[]>([])
   const [selectedDictationRowKeys, setSelectedDictationRowKeys] = useState<React.Key[]>([])
-  const [isBatchDeletingDictations, setIsBatchDeletingDictations] = useState<boolean>(false)
   const [isSyncingDictations, setIsSyncingDictations] = useState<boolean>(false)
   const [viewingDictation, setViewingDictation] = useState<IListeningHistoryItem | null>(null)
   const [editingDictation, setEditingDictation] = useState<IListeningHistoryItem | null>(null)
@@ -477,7 +475,6 @@ export const Developer: React.FC = () => {
       okType: 'danger',
       cancelText: 'Hủy',
       onOk: async () => {
-        setIsBatchDeletingDictations(true)
         const hideLoading = message.loading(`Đang xóa ${count} bản ghi dictation...`, 0)
         try {
           const keysToDelete = selectedDictationRowKeys
@@ -521,11 +518,10 @@ export const Developer: React.FC = () => {
           setSelectedDictationRowKeys([])
           await loadData()
         } catch (err: any) {
-          hideLoading()
           console.error('Batch delete dictations error:', err)
           message.error('Lỗi khi xóa hàng loạt: ' + (err?.message || String(err)))
         } finally {
-          setIsBatchDeletingDictations(false)
+          hideLoading()
         }
       },
     })
@@ -888,7 +884,6 @@ export const Developer: React.FC = () => {
       okType: 'danger',
       cancelText: 'Hủy',
       onOk: async () => {
-        setIsBatchDeleting(true)
         const hideLoading = message.loading(`Đang xóa ${count} items...`, 0)
         try {
           const keysToDelete = selectedRowKeys.map((k) => String(k))
@@ -924,11 +919,10 @@ export const Developer: React.FC = () => {
           setSelectedRowKeys([])
           await loadData()
         } catch (err: any) {
-          hideLoading()
           console.error('Batch delete items error:', err)
           message.error('Lỗi khi xóa hàng loạt: ' + (err?.message || String(err)))
         } finally {
-          setIsBatchDeleting(false)
+          hideLoading()
         }
       },
     })
@@ -1028,22 +1022,30 @@ export const Developer: React.FC = () => {
 
   // User-scoped items & blogs
   const scopedItems = useMemo(() => {
-    const list = !filterByUser || !user?.uid ? items : items.filter((it) => it.uid === user.uid)
+    if (!user?.uid) return items
+    const list = items.filter((i) =>
+      filterByCurrentUser ? i.uid === user.uid : i.uid !== user.uid,
+    )
     return [...list].sort((a, b) => (b.created_date || 0) - (a.created_date || 0))
-  }, [items, filterByUser, user?.uid])
+  }, [items, filterByCurrentUser, user?.uid])
 
   const scopedBlogs = useMemo(() => {
-    const list = !filterByUser || !user?.uid ? blogs : blogs.filter((b) => b.uid === user.uid)
+    if (!user?.uid) return blogs
+    const list = blogs.filter((b) =>
+      filterByCurrentUser ? b.uid === user.uid : b.uid !== user.uid,
+    )
     return [...list].sort((a, b) => (b.created_date || 0) - (a.created_date || 0))
-  }, [blogs, filterByUser, user?.uid])
+  }, [blogs, filterByCurrentUser, user?.uid])
 
   const scopedDictations = useMemo(() => {
-    const list =
-      !filterByUser || !user?.uid ? dictations : dictations.filter((d) => d.uid === user.uid)
+    if (!user?.uid) return dictations
+    const list = dictations.filter((d) =>
+      filterByCurrentUser ? d.uid === user.uid : d.uid !== user.uid,
+    )
     return [...list].sort(
       (a, b) => (b.timestamp || b.created_date || 0) - (a.timestamp || a.created_date || 0),
     )
-  }, [dictations, filterByUser, user?.uid])
+  }, [dictations, filterByCurrentUser, user?.uid])
 
   // Map of normalized origin -> items with same origin
   const duplicateOriginMap = useMemo(() => {
@@ -1928,7 +1930,7 @@ export const Developer: React.FC = () => {
                     }}
                   >
                     <Statistic
-                      title='Items (Bảng từ vựng)'
+                      title='Items'
                       value={scopedItems.length}
                       prefix={<DatabaseOutlined style={{ color: token.colorPrimary }} />}
                       suffix={
@@ -1962,7 +1964,7 @@ export const Developer: React.FC = () => {
                     }}
                   >
                     <Statistic
-                      title='Blogs (Bảng bài viết)'
+                      title='Blogs'
                       value={scopedBlogs.length}
                       prefix={<CodeOutlined style={{ color: token.colorSuccess }} />}
                     />
@@ -1977,7 +1979,7 @@ export const Developer: React.FC = () => {
                     }}
                   >
                     <Statistic
-                      title='Dictations (Chép chính tả)'
+                      title='Dictations'
                       value={scopedDictations.length}
                       prefix={<CustomerServiceOutlined style={{ color: token.colorInfo }} />}
                       suffix={
@@ -1997,7 +1999,7 @@ export const Developer: React.FC = () => {
                     }}
                   >
                     <Statistic
-                      title='Sync Meta (Đồng bộ)'
+                      title='Sync Meta'
                       value={syncMeta.length}
                       prefix={<DatabaseOutlined style={{ color: token.colorWarning }} />}
                       suffix={
@@ -2017,7 +2019,7 @@ export const Developer: React.FC = () => {
                     }}
                   >
                     <Statistic
-                      title='API Errors (Yêu cầu lỗi)'
+                      title='API Errors'
                       value={errorRequests.length}
                       prefix={<ApiOutlined style={{ color: token.colorError }} />}
                       suffix={
@@ -2040,14 +2042,14 @@ export const Developer: React.FC = () => {
                       >
                         {user?.uid && (
                           <Checkbox
-                            checked={filterByUser}
-                            onChange={(e) => setFilterByUser(e.target.checked)}
+                            checked={filterByCurrentUser}
+                            onChange={(e) => setFilterByCurrentUser(e.target.checked)}
                             style={{ userSelect: 'none' }}
                           >
                             <Tooltip
-                              title={`Lọc dữ liệu theo tài khoản đang đăng nhập (${user.email || user.uid}). Bỏ chọn để xem toàn bộ dữ liệu trong Local DB.`}
+                              title={`Lọc dữ liệu theo tài khoản đang đăng nhập (${user.email || user.uid}). Bỏ chọn để xem toàn bộ dữ liệu của người khác.`}
                             >
-                              <span>Chỉ tài khoản hiện tại</span>
+                              <span>Current User</span>
                             </Tooltip>
                           </Checkbox>
                         )}
@@ -2108,7 +2110,7 @@ export const Developer: React.FC = () => {
                 {loading && items.length === 0 && blogs.length === 0 && dictations.length === 0 ? (
                   <Card>
                     <div style={{ textAlign: 'center', padding: '60px 0' }}>
-                      <Spin size='large' children='Đang đọc dữ liệu từ IndexedDB...' />
+                      <Spin size='large' children='Đang đọc dữ liệu...' />
                     </div>
                   </Card>
                 ) : (
@@ -2121,7 +2123,7 @@ export const Developer: React.FC = () => {
                             style={{ marginBottom: token.size / 2, marginTop: token.size / 2 }}
                           >
                             <DatabaseOutlined style={{ color: token.colorPrimary }} />
-                            <span>Table Items</span>
+                            <span>Items</span>
                             <Tag color='blue'>{filteredItems.length} từ vựng</Tag>
                             {onlyDuplicateOrigin && (
                               <Tag color='warning'>
@@ -2265,16 +2267,11 @@ export const Developer: React.FC = () => {
                                       danger
                                       type='primary'
                                       icon={<DeleteOutlined />}
-                                      loading={isBatchDeleting}
                                       onClick={handleBatchDelete}
                                     >
                                       Xóa {selectedRowKeys.length} mục đã chọn
                                     </Button>
-                                    <Button
-                                      size='small'
-                                      onClick={() => setSelectedRowKeys([])}
-                                      disabled={isBatchDeleting}
-                                    >
+                                    <Button size='small' onClick={() => setSelectedRowKeys([])}>
                                       Bỏ chọn
                                     </Button>
                                   </Space>
@@ -2345,11 +2342,8 @@ export const Developer: React.FC = () => {
                             <Col>
                               <Space>
                                 <CodeOutlined style={{ color: token.colorSuccess }} />
-                                <span>Bảng Bài viết (Blogs)</span>
-                                <Tag color='green'>
-                                  {filteredBlogs.length} bài viết{' '}
-                                  {filterByUser && user?.uid ? '(của bạn)' : '(tất cả)'}
-                                </Tag>
+                                <span>Blogs</span>
+                                <Tag color='green'>{filteredBlogs.length} bài viết</Tag>
                               </Space>
                             </Col>
                             <Col>
@@ -2419,11 +2413,8 @@ export const Developer: React.FC = () => {
                             <Col>
                               <Space>
                                 <CustomerServiceOutlined style={{ color: token.colorInfo }} />
-                                <span>Bảng Luyện nghe & Chép chính tả (Dictations)</span>
-                                <Tag color='cyan'>
-                                  {filteredDictations.length} bản ghi{' '}
-                                  {filterByUser && user?.uid ? '(của bạn)' : '(tất cả)'}
-                                </Tag>
+                                <span>Dictations</span>
+                                <Tag color='cyan'>{filteredDictations.length} bản ghi</Tag>
                               </Space>
                             </Col>
                             <Col>
@@ -2475,7 +2466,6 @@ export const Developer: React.FC = () => {
                                       danger
                                       type='primary'
                                       icon={<DeleteOutlined />}
-                                      loading={isBatchDeletingDictations}
                                       onClick={handleBatchDeleteDictations}
                                     >
                                       Xóa {selectedDictationRowKeys.length} mục đã chọn
@@ -2483,7 +2473,6 @@ export const Developer: React.FC = () => {
                                     <Button
                                       size='small'
                                       onClick={() => setSelectedDictationRowKeys([])}
-                                      disabled={isBatchDeletingDictations}
                                     >
                                       Bỏ chọn
                                     </Button>
@@ -2528,7 +2517,7 @@ export const Developer: React.FC = () => {
                             style={{ marginBottom: token.size / 2, marginTop: token.size / 2 }}
                           >
                             <DatabaseOutlined style={{ color: token.colorWarning }} />
-                            <span>Bảng Sync Meta</span>
+                            <span>Sync Meta</span>
                             <Tag color='orange'>{filteredSyncMeta.length} bản ghi cấu hình</Tag>
                           </Space>
                         }
@@ -2560,8 +2549,10 @@ export const Developer: React.FC = () => {
                             style={{ marginBottom: token.size / 2, marginTop: token.size / 2 }}
                           >
                             <ApiOutlined style={{ color: token.colorError }} />
-                            <span>Bảng Yêu cầu API lỗi (errorApiRequests)</span>
-                            <Tag color='red'>{errorRequests.length} yêu cầu lỗi</Tag>
+                            <span>API Error Requests</span>
+                            <Tag color='red'>
+                              {`${errorRequests.length} error request${errorRequests.length > 1 ? 's' : ''}`}
+                            </Tag>
                           </Space>
                         }
                         size='small'

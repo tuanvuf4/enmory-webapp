@@ -352,7 +352,7 @@ export const Blog = () => {
 
         {/* Pagination */}
         {totalCount > PAGE_SIZE && (
-          <Flex justify='center' style={{ marginTop: token.sizeLG }}>
+          <Flex justify='center' style={{ marginTop: token.size }}>
             <Pagination
               current={page + 1}
               pageSize={PAGE_SIZE}

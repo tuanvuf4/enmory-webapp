@@ -619,13 +619,14 @@ export const Item: React.FC<IProps> = ({
           <div className={styles.header}>
             <div className={styles.titleArea}>
               <h2 className={clsx(styles.originTitle, isDefect(data) && styles.originTitleDefect)}>
-                {data.origin}{' '}
+                {data.origin}
                 <Tooltip title={isCopied ? 'Copied' : 'Copy'}>
                   <Button
                     type={'text'}
                     size='small'
                     className={styles.headerActionDim}
                     onClick={handleCopyOrigin}
+                    style={{ marginLeft: token.size / 4 }}
                   >
                     {isCopied ? <CheckOutlined /> : <CopyOutlined />}
                   </Button>

@@ -217,11 +217,11 @@
 .togglePill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   padding: 6px 8px;
-  min-height: 34px;
+  min-height: 31px;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 500;
   cursor: pointer;
   border: 1px solid var(--ant-color-border, #d9d9d9);

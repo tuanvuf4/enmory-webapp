@@ -15,7 +15,7 @@ import { studySetAction } from '@/store/reducers/studySet.reducer'
 import { exampleAction } from '@/store/reducers/example.reducer'
 import { InputTag, Level, ReviewableTextArea } from '@/views/components'
 import { Reference } from '@/views/features/references/References'
-import { theme, Select, Button, Flex, Alert, Tooltip, Tag, Typography, Space } from 'antd'
+import { theme, Select, Button, Flex, Alert, Tag, Typography, Space } from 'antd'
 import clsx from 'clsx'
 import { useEffect, Suspense, useState, useCallback, useMemo, useRef } from 'react'
 import { useFormContext, Controller } from 'react-hook-form'
@@ -47,8 +47,6 @@ import {
   CompassOutlined,
   DownloadOutlined,
   TrophyOutlined,
-  StarFilled,
-  StarOutlined,
   FolderFilled,
   InboxOutlined,
   TagsOutlined,
@@ -60,6 +58,7 @@ import {
   CloseCircleOutlined,
 } from '@ant-design/icons'
 import moment from 'moment'
+import { Heart, Upload } from 'lucide-react'
 
 interface ItemFormProps {
   item: IItem
@@ -142,6 +141,7 @@ export const ItemForm: React.FC<ItemFormProps> = ({
   const currentModal = useCurrentModal()
   const currentModalRef = useRef(currentModal)
   currentModalRef.current = currentModal
+  const jsonFileInputRef = useRef<HTMLInputElement | null>(null)
 
   const handleMinimize = () => {
     if (currentModal?.minimize) {
@@ -675,6 +675,93 @@ export const ItemForm: React.FC<ItemFormProps> = ({
     }
   }
 
+  const handleImportJsonFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+
+    try {
+      const text = await file.text()
+      const parsed = JSON.parse(text)
+      const raw: any = Array.isArray(parsed) ? parsed[0] : parsed
+
+      if (!raw || typeof raw !== 'object') {
+        notification({
+          type: 'error',
+          message: 'File JSON không hợp lệ (cần một object Item).',
+        })
+        return
+      }
+
+      const rawMeanings = Array.isArray(raw.meanings) ? raw.meanings : []
+      const formattedMeanings: IMeaning[] = rawMeanings.map((m: any) => ({
+        ...m,
+        typeId: m?.typeId ?? EType.NOUN,
+        common: m?.common ?? false,
+        enable: m?.enable ?? true,
+        definition: m?.definition || '',
+        translation: m?.translation || '',
+        note: m?.note || '',
+        grammar: m?.grammar || '',
+        collocations: m?.collocations || '',
+        pronunciation: m?.pronunciation
+          ? {
+              uk: sanitizePronunciation(m.pronunciation.uk),
+              us: sanitizePronunciation(m.pronunciation.us),
+              common: sanitizePronunciation(m.pronunciation.common),
+            }
+          : { uk: '', us: '', common: '' },
+        synonyms: Array.isArray(m?.synonyms) ? m.synonyms : [],
+        antonyms: Array.isArray(m?.antonyms) ? m.antonyms : [],
+        examples: Array.isArray(m?.examples)
+          ? m.examples.map((ex: any) =>
+              typeof ex === 'string'
+                ? { origin: ex, translation: '', note: '' }
+                : {
+                    ...ex,
+                    origin: ex?.origin || '',
+                    translation: ex?.translation || '',
+                    note: ex?.note || '',
+                  },
+            )
+          : [],
+      }))
+
+      const currentValues = getValues()
+      const importedItem: IItem = {
+        ...initItem,
+        ...currentValues,
+        ...raw,
+        id: isEditMode ? currentValues.id : undefined,
+        origin: typeof raw.origin === 'string' ? raw.origin : currentValues.origin || '',
+        catId: raw.catId ?? currentValues.catId ?? ECategory.WORD,
+        tags: Array.isArray(raw.tags) ? raw.tags : currentValues.tags || [],
+        archive: raw.archive ?? false,
+        favorite: raw.favorite ?? false,
+        level: typeof raw.level === 'number' ? raw.level : (currentValues.level ?? 0),
+        forms: Array.isArray(raw.forms) ? raw.forms : [],
+        word_family: Array.isArray(raw.word_family) ? raw.word_family : [],
+        relation: Array.isArray(raw.relation) ? raw.relation : [],
+        collocations: Array.isArray(raw.collocations) ? raw.collocations : [],
+        meanings: formattedMeanings.length > 0 ? formattedMeanings : currentValues.meanings || [],
+      }
+
+      reset(importedItem)
+      await trigger()
+
+      notification({
+        type: 'success',
+        message: `Đã import dữ liệu từ "${file.name}"!`,
+      })
+    } catch (err: any) {
+      console.error('Failed to import item from JSON:', err)
+      notification({
+        type: 'error',
+        message: err?.message || 'Không thể đọc hoặc phân tích file JSON.',
+      })
+    }
+  }
+
   const handleAutoFill = async (sourceName: string = 'Google') => {
     setAutofillSuccess(false)
     const currentOrigin = (getValues('origin') || '').trim()
@@ -934,7 +1021,6 @@ export const ItemForm: React.FC<ItemFormProps> = ({
   const isEditing = Boolean(
     isEditMode || currentItem?.id || item?.id || loadedItemIdRef.current || watchedId,
   )
-  const currentLevel = watch('level') || 0
 
   useEffect(() => {
     updateModal(
@@ -955,30 +1041,75 @@ export const ItemForm: React.FC<ItemFormProps> = ({
       {/* ── CARD 1: MAIN VOCABULARY TERM & AI AUTOFILL ── */}
       <div className={styles.sectionCard}>
         <Space direction={'vertical'} size={token.size / 2} style={{ width: '100%' }}>
-          <Flex align='center' gap={token.size}>
+          <Flex align='center' justify='space-between' gap={token.size / 2}>
             <Flex align='center' gap={token.size / 2}>
               <BookOutlined style={{ color: token.colorPrimary, fontSize: 18 }} />
-              <span className={styles.sectionTitle}>Thông tin từ vựng:</span>
+              <span className={styles.sectionTitle}>Information:</span>
+
+              <Controller
+                control={control}
+                name='catId'
+                render={({ field: { onChange, value, ref } }) => (
+                  <Select
+                    ref={ref}
+                    className={styles.categorySelect}
+                    onChange={onChange}
+                    options={categoryOptions}
+                    value={value}
+                    defaultValue={ECategory.WORD}
+                    size='middle'
+                  />
+                )}
+              />
             </Flex>
 
-            <Controller
-              control={control}
-              name='catId'
-              render={({ field: { onChange, value, ref } }) => (
-                <Select
-                  ref={ref}
-                  className={styles.categorySelect}
-                  onChange={onChange}
-                  options={categoryOptions}
-                  value={value}
-                  defaultValue={ECategory.WORD}
-                  size='middle'
-                />
-              )}
-            />
+            <Flex align='center' gap={token.size / 2}>
+              <input
+                ref={jsonFileInputRef}
+                type='file'
+                accept='.json,application/json'
+                style={{ display: 'none' }}
+                onChange={handleImportJsonFile}
+              />
+
+              <Button
+                htmlType='button'
+                icon={<Upload size={14} />}
+                onClick={() => jsonFileInputRef.current?.click()}
+              >
+                <span className={appStyle.fromTablet}>Import from JSON</span>
+              </Button>
+
+              <Button
+                htmlType='button'
+                type='primary'
+                className={clsx(
+                  styles.aiAutofillBtn,
+                  autofillSuccess && styles.aiAutofillBtnSuccess,
+                )}
+                loading={isAutofilling}
+                icon={
+                  autofillSuccess ? (
+                    <CheckCircleOutlined style={{ color: '#52c41a' }} />
+                  ) : (
+                    <ThunderboltOutlined />
+                  )
+                }
+                disabled={!origin?.trim() || isAutofilling}
+                onClick={() => handleAutoFill('Google')}
+              >
+                <span className={appStyle.fromTablet}>
+                  {isAutofilling
+                    ? 'Đang phân tích...'
+                    : autofillSuccess
+                      ? 'Đã nạp xong!'
+                      : 'Auto Fill'}
+                </span>
+              </Button>
+            </Flex>
           </Flex>
 
-          <Flex align='flex-start' justify={'flex-start'} gap={token.size / 2}>
+          <Flex align='flex-start' gap={token.size / 2} className={appStyle.full}>
             <div className={styles.originInputWrapper}>
               <Controller
                 control={control}
@@ -1041,7 +1172,7 @@ export const ItemForm: React.FC<ItemFormProps> = ({
                   return (
                     <>
                       <ReviewableTextArea
-                        className={clsx(appStyle.full, styles.originTextArea)}
+                        className={clsx(appStyle.full, styles.originTextArea, 'flex-1')}
                         value={value}
                         placeholder=''
                         autoSize={{ minRows: 1, maxRows: 3 }}
@@ -1114,40 +1245,13 @@ export const ItemForm: React.FC<ItemFormProps> = ({
                 }}
               />
             </div>
-
-            <Tooltip title={autofillSuccess ? 'Đã nạp xong từ điển!' : 'Tra cứu từ vựng'}>
-              <Button
-                htmlType='button'
-                type='primary'
-                className={clsx(
-                  styles.aiAutofillBtn,
-                  autofillSuccess && styles.aiAutofillBtnSuccess,
-                )}
-                loading={isAutofilling}
-                icon={
-                  autofillSuccess ? (
-                    <CheckCircleOutlined style={{ color: '#52c41a' }} />
-                  ) : (
-                    <ThunderboltOutlined />
-                  )
-                }
-                disabled={!origin?.trim() || isAutofilling}
-                onClick={() => handleAutoFill('Google')}
-              >
-                {isAutofilling
-                  ? 'Đang phân tích...'
-                  : autofillSuccess
-                    ? 'Đã nạp xong!'
-                    : 'Auto Fill'}
-              </Button>
-            </Tooltip>
           </Flex>
 
           {origin && (
             <div className={styles.referenceBar}>
               <Flex align='center' gap={6} className={styles.referenceLabel}>
                 <CompassOutlined />
-                <span>Nguồn tra cứu:</span>
+                <span>References:</span>
               </Flex>
               <Reference origin={origin} />
             </div>
@@ -1161,29 +1265,26 @@ export const ItemForm: React.FC<ItemFormProps> = ({
           <div className={styles.metaControlsRow}>
             {/* Mastery Level */}
             <div className={styles.levelWrapper}>
-              <Flex align='center' gap={6}>
+              <Flex align='center' gap={token.size / 2}>
                 <TrophyOutlined style={{ color: '#faad14', fontSize: 16 }} />
-                <span className={styles.levelLabel}>Mức độ:</span>
+
+                <Controller
+                  control={control}
+                  name='level'
+                  render={({ field }) => (
+                    <Level
+                      level={field.value ?? 0}
+                      disabled={false}
+                      size={20}
+                      onChange={field.onChange}
+                    />
+                  )}
+                />
               </Flex>
-              <Controller
-                control={control}
-                name='level'
-                render={({ field }) => (
-                  <Level
-                    level={field.value ?? 0}
-                    disabled={false}
-                    size={20}
-                    onChange={field.onChange}
-                  />
-                )}
-              />
-              <Tag color='gold' style={{ margin: 0, fontWeight: 600 }}>
-                {['Lv 0', 'Lv 1', 'Lv 2', 'Lv 3', 'Lv 4', 'Lv 5'][currentLevel] || 'Lv 0'}
-              </Tag>
             </div>
 
             {/* Favorite & Archive Toggle Pills */}
-            <Flex align='center' gap={10} wrap='wrap'>
+            <Flex align='center' gap={token.size / 2} wrap='wrap'>
               <Controller
                 control={control}
                 name='favorite'
@@ -1194,8 +1295,22 @@ export const ItemForm: React.FC<ItemFormProps> = ({
                     role='button'
                     tabIndex={0}
                   >
-                    {value ? <StarFilled style={{ color: '#faad14' }} /> : <StarOutlined />}
-                    <span>Yêu thích</span>
+                    {value ? (
+                      <Heart
+                        size={14}
+                        fill='currentColor'
+                        strokeWidth={0}
+                        style={{ color: '#ff4d4f' }}
+                      />
+                    ) : (
+                      <Heart
+                        size={14}
+                        fill='currentColor'
+                        strokeWidth={0}
+                        style={{ color: token.colorTextSecondary }}
+                      />
+                    )}
+                    Favorite
                   </div>
                 )}
               />
@@ -1215,7 +1330,7 @@ export const ItemForm: React.FC<ItemFormProps> = ({
                     ) : (
                       <InboxOutlined />
                     )}
-                    <span>Lưu trữ</span>
+                    Archive
                   </div>
                 )}
               />
@@ -1340,6 +1455,7 @@ export const ItemForm: React.FC<ItemFormProps> = ({
         </div>
 
         <div className={styles.footerButtons}>
+          {/* <Flex align='center' justify='space-between' gap={token.size / 2} className={appStyle.full}></Flex> */}
           <Button
             type={'default'}
             size={'middle'}

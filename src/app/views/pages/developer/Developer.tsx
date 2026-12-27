@@ -1217,17 +1217,10 @@ export const Developer: React.FC = () => {
   const itemColumns = useMemo<TableColumnsType<IItem>>(
     () => [
       {
-        title: '#',
-        key: 'index',
-        width: 55,
-        align: 'center',
-        render: (_: any, __: any, index: number) => index + 1,
-      },
-      {
-        title: 'Origin / Từ vựng',
+        title: 'Origin',
         dataIndex: 'origin',
         key: 'origin',
-        width: 200,
+        width: 250,
         sortOrder: itemSorter.columnKey === 'origin' ? itemSorter.order : null,
         sorter: (a, b) => (a.origin || '').localeCompare(b.origin || ''),
         render: (text: string, record: IItem) => {
@@ -1245,6 +1238,7 @@ export const Developer: React.FC = () => {
                     </Text>
                   )}
                 </Text>
+
                 {dupCount > 1 && (
                   <Tooltip
                     title={`Có ${dupCount} item có cùng origin "${text}" trong Local DB. Nhấn để lọc từ này.`}
@@ -1261,6 +1255,7 @@ export const Developer: React.FC = () => {
                     </Tag>
                   </Tooltip>
                 )}
+
                 {!record.id && (
                   <Tooltip title='Bản ghi này bị thiếu ID trong IndexedDB'>
                     <Tag color='error' style={{ margin: 0, fontSize: 10 }}>
@@ -1270,12 +1265,14 @@ export const Developer: React.FC = () => {
                 )}
                 {record.favorite && <StarFilled style={{ color: '#faad14' }} />}
               </Space>
+
               <Space size={4} wrap>
                 {record.catId !== undefined && (
                   <Tag color='blue' style={{ margin: 0, fontSize: 11 }}>
                     {getCategory(record.catId as ECategory)}
                   </Tag>
                 )}
+
                 {record.archive && (
                   <Tag color='default' style={{ margin: 0, fontSize: 11 }}>
                     Archived
@@ -1357,7 +1354,7 @@ export const Developer: React.FC = () => {
       {
         title: 'SRS Status',
         key: 'srs',
-        width: 140,
+        width: 120,
         render: (_: any, record: IItem) => {
           if (!record.next_review_date) {
             return (
@@ -1382,10 +1379,10 @@ export const Developer: React.FC = () => {
         },
       },
       {
-        title: 'Ngày tạo',
+        title: 'Created Date',
         dataIndex: 'created_date',
         key: 'created_date',
-        width: 140,
+        width: 145,
         sortOrder: itemSorter.columnKey === 'created_date' ? itemSorter.order : null,
         sorter: (a, b) => (a.created_date || 0) - (b.created_date || 0),
         render: (ts?: number) =>
@@ -1398,10 +1395,10 @@ export const Developer: React.FC = () => {
           ),
       },
       {
-        title: 'Cập nhật',
+        title: 'Last Update',
         dataIndex: 'last_update',
         key: 'last_update',
-        width: 140,
+        width: 145,
         sortOrder: itemSorter.columnKey === 'last_update' ? itemSorter.order : null,
         sorter: (a, b) => (a.last_update || 0) - (b.last_update || 0),
         render: (ts?: number) =>
@@ -1414,9 +1411,9 @@ export const Developer: React.FC = () => {
           ),
       },
       {
-        title: 'Thao tác',
+        title: 'Actions',
         key: 'actions',
-        width: 145,
+        width: 150,
         align: 'center',
         render: (_: any, record: IItem) => (
           <Space size={4}>
@@ -2163,14 +2160,11 @@ export const Developer: React.FC = () => {
                             <Tag color='blue'>{filteredItems.length} từ vựng</Tag>
                             {onlyDuplicateOrigin && (
                               <Tag color='warning'>
-                                Đang lọc {filteredItems.length} item ({duplicateOriginMap.size} nhóm
-                                cùng origin)
+                                {`${filteredItems.length} item${filteredItems.length !== 1 ? 's' : ''} (${duplicateOriginMap.size} group${duplicateOriginMap.size !== 1 ? 's' : ''})`}
                               </Tag>
                             )}
                             {onlyEmptyMeaning && (
-                              <Tag color='error'>
-                                Đang lọc {filteredItems.length} item trống meaning
-                              </Tag>
+                              <Tag color='error'>{`${filteredItems.length} empty meaning${filteredItems.length !== 1 ? 's' : ''}`}</Tag>
                             )}
                           </Space>
                         }
@@ -2345,8 +2339,7 @@ export const Developer: React.FC = () => {
                             pageSize: itemPagination.pageSize,
                             showSizeChanger: true,
                             pageSizeOptions: ['10', '15', '30', '50', '100'],
-                            showTotal: (total, range) =>
-                              `${range[0]}-${range[1]} trên tổng số ${total} items`,
+                            showTotal: (total, range) => `${range[0]}-${range[1]} / ${total}`,
                           }}
                           onChange={(pagination, _filters, sorter: any) => {
                             if (pagination.current && pagination.pageSize) {

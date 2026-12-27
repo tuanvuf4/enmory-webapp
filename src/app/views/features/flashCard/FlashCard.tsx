@@ -848,6 +848,7 @@ export const FlashCard: React.FC = () => {
               <div className={styles.studyNavRow}>
                 <Button
                   icon={<LeftOutlined />}
+                  size='small'
                   disabled={studyDeck.length <= 1}
                   onClick={() => goToCard(safeStudyIndex - 1)}
                 >
@@ -857,6 +858,7 @@ export const FlashCard: React.FC = () => {
                 <Space size={6}>
                   <Tooltip title='Shuffle'>
                     <Button
+                      size='small'
                       icon={<SwapOutlined />}
                       disabled={studyDeck.length <= 1}
                       onClick={handleShuffle}
@@ -864,12 +866,17 @@ export const FlashCard: React.FC = () => {
                       Shuffle
                     </Button>
                   </Tooltip>
-                  <Button icon={<RetweetOutlined />} onClick={() => setIsFlipped((prev) => !prev)}>
+                  <Button
+                    size='small'
+                    icon={<RetweetOutlined />}
+                    onClick={() => setIsFlipped((prev) => !prev)}
+                  >
                     Flip
                   </Button>
                 </Space>
 
                 <Button
+                  size='small'
                   disabled={studyDeck.length <= 1}
                   onClick={() => goToCard(safeStudyIndex + 1)}
                 >

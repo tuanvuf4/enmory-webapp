@@ -72,9 +72,10 @@ import { useGeminiStats } from '@/services/gemini'
 import { SentenceDiffView, evaluateSentenceDiff } from '@/views/components'
 import { IErrorApiRequest } from '@/services/localDb/db'
 import { ERROR_API_REQUESTS_CHANGED_EVENT } from '@/services/localDb/errorApiRequests.service'
-import './developer.module.scss'
+import styles from './developer.module.scss'
 import { appSetting } from '@/config/index'
 import moment from 'moment'
+import clsx from 'clsx'
 
 const { Text } = Typography
 
@@ -1300,7 +1301,7 @@ export const Developer: React.FC = () => {
         },
       },
       {
-        title: 'Định nghĩa / Dịch nghĩa',
+        title: 'Meanings',
         key: 'meanings',
         ellipsis: true,
         width: 300,
@@ -1317,9 +1318,8 @@ export const Developer: React.FC = () => {
           const typeLabel = getMeaningTypeLabel(first)
           return (
             <Space direction='vertical' size={2} style={{ maxWidth: '100%' }}>
-              {/* <Text ellipsis={{ tooltip: text }}> */}
               <Text
-                className={appStyle.inline}
+                className={clsx(appStyle.inline, styles.meanings)}
                 ellipsis={{ tooltip: <span dangerouslySetInnerHTML={{ __html: text }} /> }}
               >
                 {typeLabel ? <b>({typeLabel}) </b> : null}

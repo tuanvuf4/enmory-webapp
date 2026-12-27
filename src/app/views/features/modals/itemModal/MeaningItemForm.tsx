@@ -126,7 +126,7 @@ export const MeaningItemForm = memo<IProps>(
           >
             <Flex align='center' gap={token.size / 2}>
               <TranslationOutlined style={{ color: token.colorPrimary, fontSize: 16 }} />
-              <span className={styles.sectionTitle}>Meaning</span>
+              <span className={styles.sectionTitle}>Meanings</span>
               <Tooltip title={showMeanings ? 'Thu gọn tất cả nghĩa' : 'Mở rộng tất cả nghĩa'}>
                 <Tag
                   color='processing'
@@ -143,7 +143,7 @@ export const MeaningItemForm = memo<IProps>(
                     alignItems: 'center',
                   }}
                 >
-                  {fields.length} nghĩa
+                  {`${fields.length} Definition${fields.length !== 1 ? 's' : ''}`}
                 </Tag>
               </Tooltip>
             </Flex>
@@ -191,16 +191,13 @@ export const MeaningItemForm = memo<IProps>(
 
         {fields.length === 0 && (
           <div style={{ textAlign: 'center', padding: '24px 0' }}>
-            <p style={{ marginBottom: 12 }}>Chưa có định nghĩa nào cho từ này.</p>
-            <Button type='primary' size='small' icon={<PlusOutlined />} onClick={handleAddMeaning}>
-              Thêm định nghĩa đầu tiên
-            </Button>
+            <p style={{ marginBottom: 12 }}>There is no definition for this word yet.</p>
           </div>
         )}
 
         {fields.length > 0 && visibleCount === 0 && (
           <div style={{ textAlign: 'center', padding: '24px 0', color: token.colorTextSecondary }}>
-            <p style={{ marginBottom: 12 }}>Không có định nghĩa nào phù hợp với bộ lọc.</p>
+            <p style={{ marginBottom: 12 }}>No definition matched/</p>
             <Button
               size='small'
               onClick={() => {

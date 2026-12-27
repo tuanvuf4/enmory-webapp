@@ -682,7 +682,7 @@ export const Item: React.FC<IProps> = ({
                   size='small'
                   icon={
                     <PlayingCardsFan
-                      size={18}
+                      size={16}
                       style={{ color: isInFlashCard ? '#0ba270' : undefined }}
                       className={!isInFlashCard ? styles.headerActionDim : undefined}
                     />
@@ -695,9 +695,9 @@ export const Item: React.FC<IProps> = ({
                   size='small'
                   icon={
                     isInChecklist ? (
-                      <SquareCheck size={18} style={{ color: '#52c41a' }} />
+                      <SquareCheck size={16} style={{ color: '#52c41a' }} />
                     ) : (
-                      <SquareCheck size={18} className={styles.headerActionDim} />
+                      <SquareCheck size={16} className={styles.headerActionDim} />
                     )
                   }
                   onClick={handleToggleChecklist}
@@ -709,14 +709,14 @@ export const Item: React.FC<IProps> = ({
                   icon={
                     data.favorite ? (
                       <Heart
-                        size={18}
+                        size={16}
                         fill='currentColor'
                         strokeWidth={0}
                         className={styles.favoriteActive}
                       />
                     ) : (
                       <Heart
-                        size={18}
+                        size={16}
                         fill='currentColor'
                         strokeWidth={0}
                         className={styles.headerActionDim}

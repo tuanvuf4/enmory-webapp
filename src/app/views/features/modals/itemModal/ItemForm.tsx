@@ -57,8 +57,9 @@ import {
   CheckCircleOutlined,
   CloseCircleOutlined,
 } from '@ant-design/icons'
+import { JsonModal } from '@/views/features/modals/jsonModal'
 import moment from 'moment'
-import { Heart, Upload } from 'lucide-react'
+import { Braces, Heart } from 'lucide-react'
 
 interface ItemFormProps {
   item: IItem
@@ -141,7 +142,7 @@ export const ItemForm: React.FC<ItemFormProps> = ({
   const currentModal = useCurrentModal()
   const currentModalRef = useRef(currentModal)
   currentModalRef.current = currentModal
-  const jsonFileInputRef = useRef<HTMLInputElement | null>(null)
+  const [isPasteJsonOpen, setIsPasteJsonOpen] = useState(false)
 
   const handleMinimize = () => {
     if (currentModal?.minimize) {
@@ -675,90 +676,98 @@ export const ItemForm: React.FC<ItemFormProps> = ({
     }
   }
 
-  const handleImportJsonFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    e.target.value = ''
-    if (!file) return
+  const applyItemJsonData = async (parsed: unknown, sourceLabel: string): Promise<boolean> => {
+    const raw: any = Array.isArray(parsed) ? parsed[0] : parsed
 
-    try {
-      const text = await file.text()
-      const parsed = JSON.parse(text)
-      const raw: any = Array.isArray(parsed) ? parsed[0] : parsed
-
-      if (!raw || typeof raw !== 'object') {
-        notification({
-          type: 'error',
-          message: 'File JSON không hợp lệ (cần một object Item).',
-        })
-        return
-      }
-
-      const rawMeanings = Array.isArray(raw.meanings) ? raw.meanings : []
-      const formattedMeanings: IMeaning[] = rawMeanings.map((m: any) => ({
-        ...m,
-        typeId: m?.typeId ?? EType.NOUN,
-        common: m?.common ?? false,
-        enable: m?.enable ?? true,
-        definition: m?.definition || '',
-        translation: m?.translation || '',
-        note: m?.note || '',
-        grammar: m?.grammar || '',
-        collocations: m?.collocations || '',
-        pronunciation: m?.pronunciation
-          ? {
-              uk: sanitizePronunciation(m.pronunciation.uk),
-              us: sanitizePronunciation(m.pronunciation.us),
-              common: sanitizePronunciation(m.pronunciation.common),
-            }
-          : { uk: '', us: '', common: '' },
-        synonyms: Array.isArray(m?.synonyms) ? m.synonyms : [],
-        antonyms: Array.isArray(m?.antonyms) ? m.antonyms : [],
-        examples: Array.isArray(m?.examples)
-          ? m.examples.map((ex: any) =>
-              typeof ex === 'string'
-                ? { origin: ex, translation: '', note: '' }
-                : {
-                    ...ex,
-                    origin: ex?.origin || '',
-                    translation: ex?.translation || '',
-                    note: ex?.note || '',
-                  },
-            )
-          : [],
-      }))
-
-      const currentValues = getValues()
-      const importedItem: IItem = {
-        ...initItem,
-        ...currentValues,
-        ...raw,
-        id: isEditMode ? currentValues.id : undefined,
-        origin: typeof raw.origin === 'string' ? raw.origin : currentValues.origin || '',
-        catId: raw.catId ?? currentValues.catId ?? ECategory.WORD,
-        tags: Array.isArray(raw.tags) ? raw.tags : currentValues.tags || [],
-        archive: raw.archive ?? false,
-        favorite: raw.favorite ?? false,
-        level: typeof raw.level === 'number' ? raw.level : (currentValues.level ?? 0),
-        forms: Array.isArray(raw.forms) ? raw.forms : [],
-        word_family: Array.isArray(raw.word_family) ? raw.word_family : [],
-        relation: Array.isArray(raw.relation) ? raw.relation : [],
-        collocations: Array.isArray(raw.collocations) ? raw.collocations : [],
-        meanings: formattedMeanings.length > 0 ? formattedMeanings : currentValues.meanings || [],
-      }
-
-      reset(importedItem)
-      await trigger()
-
-      notification({
-        type: 'success',
-        message: `Đã import dữ liệu từ "${file.name}"!`,
-      })
-    } catch (err: any) {
-      console.error('Failed to import item from JSON:', err)
+    if (!raw || typeof raw !== 'object') {
       notification({
         type: 'error',
-        message: err?.message || 'Không thể đọc hoặc phân tích file JSON.',
+        message: 'Dữ liệu JSON không hợp lệ (cần một object Item).',
       })
+      return false
+    }
+
+    const rawMeanings = Array.isArray(raw.meanings) ? raw.meanings : []
+    const formattedMeanings: IMeaning[] = rawMeanings.map((m: any) => ({
+      ...m,
+      typeId: m?.typeId ?? EType.NOUN,
+      common: m?.common ?? false,
+      enable: m?.enable ?? true,
+      definition: m?.definition || '',
+      translation: m?.translation || '',
+      note: m?.note || '',
+      grammar: m?.grammar || '',
+      collocations: m?.collocations || '',
+      pronunciation: m?.pronunciation
+        ? {
+            uk: sanitizePronunciation(m.pronunciation.uk),
+            us: sanitizePronunciation(m.pronunciation.us),
+            common: sanitizePronunciation(m.pronunciation.common),
+          }
+        : { uk: '', us: '', common: '' },
+      synonyms: Array.isArray(m?.synonyms) ? m.synonyms : [],
+      antonyms: Array.isArray(m?.antonyms) ? m.antonyms : [],
+      examples: Array.isArray(m?.examples)
+        ? m.examples.map((ex: any) =>
+            typeof ex === 'string'
+              ? { origin: ex, translation: '', note: '' }
+              : {
+                  ...ex,
+                  origin: ex?.origin || '',
+                  translation: ex?.translation || '',
+                  note: ex?.note || '',
+                },
+          )
+        : [],
+    }))
+
+    const currentValues = getValues()
+    const importedItem: IItem = {
+      ...initItem,
+      ...currentValues,
+      ...raw,
+      id: isEditMode ? currentValues.id : undefined,
+      origin: typeof raw.origin === 'string' ? raw.origin : currentValues.origin || '',
+      catId: raw.catId ?? currentValues.catId ?? ECategory.WORD,
+      tags: Array.isArray(raw.tags) ? raw.tags : currentValues.tags || [],
+      archive: raw.archive ?? false,
+      favorite: raw.favorite ?? false,
+      level: typeof raw.level === 'number' ? raw.level : (currentValues.level ?? 0),
+      forms: Array.isArray(raw.forms) ? raw.forms : [],
+      word_family: Array.isArray(raw.word_family) ? raw.word_family : [],
+      relation: Array.isArray(raw.relation) ? raw.relation : [],
+      collocations: Array.isArray(raw.collocations) ? raw.collocations : [],
+      meanings: formattedMeanings.length > 0 ? formattedMeanings : currentValues.meanings || [],
+    }
+
+    reset(importedItem)
+    await trigger()
+
+    notification({
+      type: 'success',
+      message: `Đã nạp dữ liệu từ ${sourceLabel}!`,
+    })
+    return true
+  }
+
+  const handleApplyPastedJson = async (jsonText: string): Promise<boolean> => {
+    if (!jsonText.trim()) {
+      notification({
+        type: 'warning',
+        message: 'Vui lòng dán nội dung JSON hoặc chọn file JSON trước khi áp dụng.',
+      })
+      return false
+    }
+    try {
+      const parsed = JSON.parse(jsonText)
+      return await applyItemJsonData(parsed, 'JSON')
+    } catch (err: any) {
+      console.error('Failed to parse pasted JSON:', err)
+      notification({
+        type: 'error',
+        message: err?.message || 'Định dạng JSON không hợp lệ.',
+      })
+      return false
     }
   }
 
@@ -1064,20 +1073,12 @@ export const ItemForm: React.FC<ItemFormProps> = ({
             </Flex>
 
             <Flex align='center' gap={token.size / 2}>
-              <input
-                ref={jsonFileInputRef}
-                type='file'
-                accept='.json,application/json'
-                style={{ display: 'none' }}
-                onChange={handleImportJsonFile}
-              />
-
               <Button
                 htmlType='button'
-                icon={<Upload size={14} />}
-                onClick={() => jsonFileInputRef.current?.click()}
+                icon={<Braces size={16} />}
+                onClick={() => setIsPasteJsonOpen(true)}
               >
-                <span className={appStyle.fromTablet}>Import from JSON</span>
+                <span className={appStyle.fromTablet}>Import JSON</span>
               </Button>
 
               <Button
@@ -1496,6 +1497,18 @@ export const ItemForm: React.FC<ItemFormProps> = ({
           </Button>
         </div>
       </div>
+
+      <JsonModal
+        open={isPasteJsonOpen}
+        title='Import Item JSON'
+        initialEditMode
+        editOnly
+        allowImportFile
+        saveButtonText='Apply'
+        placeholder='Dán nội dung JSON của Item vào đây hoặc bấm Import JSON để chọn file...'
+        onClose={() => setIsPasteJsonOpen(false)}
+        onSaveJson={handleApplyPastedJson}
+      />
     </form>
   )
 }

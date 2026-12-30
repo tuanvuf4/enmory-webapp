@@ -37,7 +37,6 @@ import {
   CodeOutlined,
   DeleteOutlined,
   EditOutlined,
-  SaveOutlined,
   ApiOutlined,
   ExclamationCircleOutlined,
   EyeOutlined,
@@ -60,6 +59,7 @@ import { doc, collection } from 'firebase/firestore'
 import { db, dbCollections } from '@/config/firebaseConfig'
 import { useItemModal } from '@/helpers/hooks/useItemModal'
 import { useBlogModal } from '@/helpers/hooks/useBlogModal'
+import { JsonModal } from '@/views/features/modals'
 import { IItem, IMeaning, ECategory } from '@/models/item.model'
 import { IBlogItem } from '@/models/blog.model'
 import { ISyncMeta, IListeningHistoryItem } from '@/services/localDb/db'
@@ -145,11 +145,8 @@ export const Developer: React.FC = () => {
   const [selectedRecordJson, setSelectedRecordJson] = useState<{ title: string; data: any } | null>(
     null,
   )
-  const [showFullJson, setShowFullJson] = useState<boolean>(false)
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([])
   const [filterByCurrentUser, setFilterByCurrentUser] = useState<boolean>(true)
-  const [isEditingJson, setIsEditingJson] = useState<boolean>(false)
-  const [editingJsonText, setEditingJsonText] = useState<string>('')
   const [onlyDuplicateOrigin, setOnlyDuplicateOrigin] = useState<boolean>(false)
   const [onlyEmptyMeaning, setOnlyEmptyMeaning] = useState<boolean>(false)
   const [itemPagination, setItemPagination] = useState<{ current: number; pageSize: number }>({
@@ -939,25 +936,23 @@ export const Developer: React.FC = () => {
     deleteItemFromLocalDb,
   ])
 
-  const handleSaveJsonEdit = async () => {
+  const handleSaveJsonEdit = async (jsonText: string): Promise<boolean> => {
     try {
-      const parsed = JSON.parse(editingJsonText)
+      const parsed = JSON.parse(jsonText)
       if (parsed.key !== undefined) {
         await localDb.syncMeta.put(parsed as ISyncMeta)
         message.success('Đã cập nhật SyncMeta thành công!')
         setSelectedRecordJson({ title: String(parsed.key), data: parsed })
-        setIsEditingJson(false)
         await loadData()
-        return
+        return true
       }
 
       if (parsed.title !== undefined && parsed.description !== undefined) {
         await localDb.blogs.put(parsed as IBlogItem)
         message.success('Đã cập nhật Blog thành công!')
         setSelectedRecordJson({ title: String(parsed.title), data: parsed })
-        setIsEditingJson(false)
         await loadData()
-        return
+        return true
       }
 
       if (
@@ -970,9 +965,8 @@ export const Developer: React.FC = () => {
           title: `Dictation: ${parsed.sentenceOrigin || parsed.id || 'Record'}`,
           data: parsed,
         })
-        setIsEditingJson(false)
         await loadData()
-        return
+        return true
       }
 
       const itemToSave = parsed as IItem
@@ -1011,14 +1005,15 @@ export const Developer: React.FC = () => {
         title: itemToSave.origin || selectedRecordJson?.title || 'Item',
         data: itemToSave,
       })
-      setIsEditingJson(false)
       await loadData()
       if (selectedItem?.id === itemId) {
         setSelectedItem(itemToSave)
       }
+      return true
     } catch (e: any) {
       console.error('JSON parse error:', e)
       message.error('Lỗi định dạng JSON không hợp lệ: ' + (e?.message || String(e)))
+      return false
     }
   }
 
@@ -1194,17 +1189,6 @@ export const Developer: React.FC = () => {
     URL.revokeObjectURL(url)
     message.success(`Downloaded ${filename}`)
   }
-
-  const formattedRecordJson = useMemo(() => {
-    if (!selectedRecordJson?.data) return ''
-    try {
-      return JSON.stringify(selectedRecordJson.data, null, 2)
-    } catch (err: any) {
-      return `[Lỗi chuyển đổi dữ liệu thành JSON: ${err?.message || String(err)}]`
-    }
-  }, [selectedRecordJson])
-
-  const isHugeRecordJson = formattedRecordJson.length > 30000
 
   const getMeaningTypeLabel = (m: IMeaning) => {
     if (m.typeId !== undefined) {
@@ -1441,7 +1425,6 @@ export const Developer: React.FC = () => {
                 size='small'
                 icon={<CodeOutlined />}
                 onClick={() => {
-                  setIsEditingJson(false)
                   setSelectedRecordJson({ title: record.origin, data: record })
                 }}
               />
@@ -2789,170 +2772,13 @@ export const Developer: React.FC = () => {
                 </Modal>
 
                 {/* Modal Raw JSON cho Record bất kỳ */}
-                <Modal
-                  title={
-                    <Space wrap>
-                      <span>Dữ liệu JSON: {selectedRecordJson?.title}</span>
-                      {isEditingJson && <Tag color='orange'>Chế độ chỉnh sửa</Tag>}
-                      {isHugeRecordJson && (
-                        <Tag color='warning'>
-                          ~{Math.round(formattedRecordJson.length / 1024)} KB
-                        </Tag>
-                      )}
-                    </Space>
-                  }
+                <JsonModal
                   open={!!selectedRecordJson}
-                  onCancel={() => {
-                    setSelectedRecordJson(null)
-                    setIsEditingJson(false)
-                    setShowFullJson(false)
-                  }}
-                  width={750}
-                  footer={
-                    isEditingJson
-                      ? [
-                          <Button
-                            key='cancel-edit'
-                            onClick={() => {
-                              setIsEditingJson(false)
-                            }}
-                          >
-                            Hủy
-                          </Button>,
-                          <Button
-                            key='save-edit'
-                            type='primary'
-                            icon={<SaveOutlined />}
-                            onClick={handleSaveJsonEdit}
-                          >
-                            Lưu JSON
-                          </Button>,
-                        ]
-                      : [
-                          <Button
-                            key='edit'
-                            icon={<EditOutlined />}
-                            onClick={() => {
-                              setEditingJsonText(formattedRecordJson)
-                              setIsEditingJson(true)
-                            }}
-                          >
-                            Sửa JSON
-                          </Button>,
-                          <Button
-                            key='download'
-                            icon={<DownloadOutlined />}
-                            onClick={() => {
-                              try {
-                                const blob = new Blob([formattedRecordJson], {
-                                  type: 'application/json',
-                                })
-                                const url = URL.createObjectURL(blob)
-                                const a = document.createElement('a')
-                                a.href = url
-                                a.download = `${selectedRecordJson?.title || 'record'}.json`
-                                document.body.appendChild(a)
-                                a.click()
-                                document.body.removeChild(a)
-                                URL.revokeObjectURL(url)
-                              } catch {
-                                message.error('Không thể tạo file tải về')
-                              }
-                            }}
-                          >
-                            Tải file JSON
-                          </Button>,
-                          <Button
-                            key='copy'
-                            icon={<CopyOutlined />}
-                            onClick={() => {
-                              if (formattedRecordJson) {
-                                navigator.clipboard.writeText(formattedRecordJson)
-                                message.success('Đã sao chép JSON!')
-                              }
-                            }}
-                          >
-                            Copy JSON
-                          </Button>,
-                          <Button
-                            key='close'
-                            type='primary'
-                            onClick={() => {
-                              setSelectedRecordJson(null)
-                              setIsEditingJson(false)
-                              setShowFullJson(false)
-                            }}
-                          >
-                            Đóng
-                          </Button>,
-                        ]
-                  }
-                >
-                  {isEditingJson ? (
-                    <>
-                      {isHugeRecordJson && (
-                        <Alert
-                          type='warning'
-                          showIcon
-                          style={{ marginBottom: 12 }}
-                          message='Cảnh báo dữ liệu lớn'
-                          description='Dữ liệu này có kích thước rất lớn, chỉnh sửa trực tiếp trong trình duyệt có thể gây giật lag.'
-                        />
-                      )}
-                      <Input.TextArea
-                        rows={20}
-                        value={editingJsonText}
-                        onChange={(e) => setEditingJsonText(e.target.value)}
-                        style={{
-                          fontFamily: 'monospace',
-                          fontSize: 12,
-                          backgroundColor: token.colorBgContainerDisabled || '#1f1f1f',
-                          color: token.colorText,
-                        }}
-                      />
-                    </>
-                  ) : (
-                    <>
-                      {isHugeRecordJson && (
-                        <Alert
-                          type='warning'
-                          showIcon
-                          style={{ marginBottom: 12 }}
-                          message={`Dữ liệu JSON lớn (~${Math.round(formattedRecordJson.length / 1024)} KB)`}
-                          description={
-                            <Space direction='vertical' size={4}>
-                              <span>
-                                {showFullJson
-                                  ? 'Đang hiển thị toàn bộ nội dung JSON (có thể gây giật lag).'
-                                  : 'Đã giới hạn hiển thị 30,000 ký tự đầu để giao diện luôn mượt mà. Bạn có thể Copy hoặc Tải file JSON về máy.'}
-                              </span>
-                              <Button size='small' onClick={() => setShowFullJson(!showFullJson)}>
-                                {showFullJson ? 'Thu gọn hiển thị' : 'Hiển thị toàn bộ dữ liệu'}
-                              </Button>
-                            </Space>
-                          }
-                        />
-                      )}
-                      <pre
-                        style={{
-                          maxHeight: 500,
-                          overflow: 'auto',
-                          backgroundColor: token.colorBgContainerDisabled || '#1f1f1f',
-                          color: token.colorText,
-                          padding: 12,
-                          borderRadius: 6,
-                          fontSize: 12,
-                          whiteSpace: 'pre-wrap',
-                          wordBreak: 'break-all',
-                        }}
-                      >
-                        {isHugeRecordJson && !showFullJson
-                          ? `${formattedRecordJson.slice(0, 30000)}\n\n/* ... Đã ẩn ${formattedRecordJson.length - 30000} ký tự còn lại để tối ưu UI ... */`
-                          : formattedRecordJson}
-                      </pre>
-                    </>
-                  )}
-                </Modal>
+                  title={selectedRecordJson?.title}
+                  data={selectedRecordJson?.data}
+                  onClose={() => setSelectedRecordJson(null)}
+                  onSaveJson={handleSaveJsonEdit}
+                />
 
                 {/* Modal Xem chi tiết Dictation */}
                 <Modal

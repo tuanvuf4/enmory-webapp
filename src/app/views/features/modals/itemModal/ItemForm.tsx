@@ -56,10 +56,11 @@ import {
   ShareAltOutlined,
   CheckCircleOutlined,
   CloseCircleOutlined,
+  CodeOutlined,
 } from '@ant-design/icons'
 import { JsonModal } from '@/views/features/modals/jsonModal'
 import moment from 'moment'
-import { Braces, Heart } from 'lucide-react'
+import { Heart } from 'lucide-react'
 
 interface ItemFormProps {
   item: IItem
@@ -1075,7 +1076,7 @@ export const ItemForm: React.FC<ItemFormProps> = ({
             <Flex align='center' gap={token.size / 2}>
               <Button
                 htmlType='button'
-                icon={<Braces size={16} />}
+                icon={<CodeOutlined size={16} />}
                 onClick={() => setIsPasteJsonOpen(true)}
               >
                 <span className={appStyle.fromTablet}>Import JSON</span>
